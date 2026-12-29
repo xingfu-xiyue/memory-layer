@@ -22,7 +22,8 @@ STARMAP_STATE=/path/to/state STARMAP_OUT=/path/to/out.html node build.mjs
 ```
 
 默认读同目录的 `data.json` / `layers.json` / `mood.json`，输出同目录 `starmap.html`；
-只读数据，不改 memory-plugin。跑完打印 `counts`（书 / 胶囊 / 链接 / 区域 / 命中）和 md5。
+只读输入数据、不改宿主配置。默认写一份 `starmap.html`，可用 `STARMAP_OUT` 另存。
+跑完打印 `counts`（书 / 胶囊 / 链接 / 区域 / 命中）和 md5。
 
 ## 数据约定
 
@@ -32,6 +33,9 @@ STARMAP_STATE=/path/to/state STARMAP_OUT=/path/to/out.html node build.mjs
 - `layers.json`（可选）：`{ items: { <capsuleId>: { bookId, title, lastTouchedAt, useCount, weight } } }`
 - `mood.json`（可选）：`{ warmth, sweet, irritated, energy, updatedAt }`
 - 当天影子日志（可选）：`logs/shadow-YYYY-MM-DD.jsonl`，每行 `{ at, step, new: { hits: [{ bookId }] } }`
+
+**必填**：`data.json` 里 `books` 和 `capsules` 两个数组；每本书至少有 `id`、`title`、`top`、`stack`（`shelf` 决定区域，缺省归「屋外·世界」）；每颗胶囊至少有 `id`、`what`（`feel`、`at`、`tags` 可省略，省略时页面留空）。
+`layers.json`、`mood.json`、影子日志都可以没有；`links` 指向不存在的 `toBookId` 时构建会跳过并打印 `missing links` 数量。
 
 ## 区域映射（`shelf` 前缀 → 14 个区域）
 
@@ -53,9 +57,11 @@ STARMAP_STATE=/path/to/state STARMAP_OUT=/path/to/out.html node build.mjs
 | 其余 | 屋外·世界 |
 
 示例书用 `心/us/pact`、`心/us/`、`手/craft`、`房间/日常`、`屋外/世界`。
+未知的 `shelf` 前缀一律归「屋外·世界」（不会报错）。
 
 ## 说明
 
 - 公开版把人物名脱敏成「角色」；真实 3D 模型 / 预览图不包含在内，可自己放进这个目录（`persona.png`、`persona.glb`）。
 - 不包含任何真实记忆数据。
 - 星图里书 = 星系，`proximity 1..4` = 心 → 手 → 房间 → 屋外；`links` 是书与书之间的显式链接。
+- **隐私提醒**：生成的 HTML 内嵌了书和胶囊的内容（标题、what/feel、标签等）；公开或分享前先确认并脱敏。

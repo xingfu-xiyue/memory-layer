@@ -1,7 +1,7 @@
 // 星图构建脚本（memory-layer 公开模板版）
 // 读 state/data.json（书 / 胶囊 / 链接）+ 可选 layers.json / mood.json / 当天影子日志，
 // 组装成页面数据，注入 template.html 的占位符，输出一份可离线打开的星图 HTML。
-// 只读数据，不写 memory-plugin / 不改 App 配置。
+// 只读输入数据、不改宿主配置。
 //
 // 运行：node build.mjs
 // 默认读同目录的示例状态（data.json / layers.json / mood.json），输出同目录 starmap.html
