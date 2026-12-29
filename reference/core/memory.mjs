@@ -14,20 +14,39 @@ const isPlainObject = (v) =>
   isObject(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 const isNonEmptyString = (v) => typeof v === 'string' && v.trim().length > 0;
 
-// 判断一个值能否无损地放进 JSON（拒绝函数 / undefined / NaN / Date / 普通对象以外的实例 / 环）
+// 判断一个值能否无损地放进 JSON（拒绝函数 / undefined / NaN / Date / 普通对象以外的实例 / 环 /
+// 稀疏数组 / Symbol 键 / 不可枚举属性）
 function isJsonValue(value, stack = new Set()) {
   if (value === null) return true;
   const type = typeof value;
   if (type === 'string' || type === 'boolean') return true;
-  if (type === 'number') return Number.isFinite(value);
+  if (type === 'number') return Number.isFinite(value) && !Object.is(value, -0);
   if (type !== 'object') return false;
   if (stack.has(value)) return false;
   stack.add(value);
   let ok;
   if (Array.isArray(value)) {
-    ok = value.every((item) => isJsonValue(item, stack));
+    ok = Object.getPrototypeOf(value) === Array.prototype && Object.getOwnPropertySymbols(value).length === 0;
+    if (ok) {
+      const keys = Object.getOwnPropertyNames(value).filter((name) => name !== 'length');
+      ok =
+        keys.length === value.length &&
+        keys.every((key) => {
+          const index = Number(key);
+          const desc = Object.getOwnPropertyDescriptor(value, key);
+          return desc !== undefined && Number.isInteger(index) && index >= 0 && index < value.length &&
+            String(index) === key && desc.enumerable && 'value' in desc && isJsonValue(desc.value, stack);
+        });
+    }
   } else if (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null) {
-    ok = Object.values(value).every((item) => isJsonValue(item, stack));
+    const names = Object.getOwnPropertyNames(value);
+    ok =
+      Object.getOwnPropertySymbols(value).length === 0 &&
+      names.length === Object.keys(value).length &&
+      names.every((name) => {
+        const desc = Object.getOwnPropertyDescriptor(value, name);
+        return desc !== undefined && desc.enumerable && 'value' in desc && isJsonValue(desc.value, stack);
+      });
   } else {
     ok = false;
   }
@@ -174,6 +193,9 @@ export function appendCapsule(memory, { book, capsule } = {}) {
   if (!isObject(memory)) throw new Error('memory 必须是对象');
   if (!isObject(book) || !isNonEmptyString(book.id)) throw new Error('appendCapsule 需要 book.id');
   if (!isObject(capsule) || !isNonEmptyString(capsule.id)) throw new Error('appendCapsule 需要 capsule.id');
+  if (isPlainObject(capsule.ref) && !isJsonValue(capsule.ref)) {
+    throw new Error('capsule.ref 必须是无损 JSON 对象（不能含空位数组 / Symbol 键 / 不可枚举属性）');
+  }
 
   const next = structuredClone(memory);
   if (!Array.isArray(next.books) || !Array.isArray(next.capsules)) throw new Error('memory.books / memory.capsules 必须是数组');

@@ -101,6 +101,68 @@ test('validateMemory 抓坏结构', () => {
   assert.equal(withBad((m) => { m.capsules[0].ref = { nested: new Date(0) }; }).ok, false);
 });
 
+test('validateMemory 拒绝无法无损放进 JSON 的 ref：稀疏数组、Symbol 键、不可枚举属性、访问器、-0、数组子类', () => {
+  const withRef = (ref) => {
+    let m = appendCapsule(emptyMemory(), { book: bookWeekly, capsule: c1 });
+    m.capsules[0].ref = ref;
+    return validateMemory(m);
+  };
+  const sparse = [];
+  sparse.length = 1;
+  assert.equal(withRef({ nested: sparse }).ok, false);
+
+  assert.equal(withRef({ [Symbol('hidden')]: 1 }).ok, false);
+
+  const hidden = { visible: 1 };
+  Object.defineProperty(hidden, 'hidden', { value: 2, enumerable: false });
+  assert.equal(withRef(hidden).ok, false);
+
+  let reads = 0;
+  const getter = { get x() { return reads++ === 0 ? 1 : undefined; } };
+  assert.equal(withRef(getter).ok, false);
+  assert.equal(reads, 0); // 校验不得执行 getter
+
+  assert.equal(withRef({ n: -0 }).ok, false);
+
+  const withExtra = [1];
+  withExtra.extra = 2;
+  assert.equal(withRef({ nested: withExtra }).ok, false);
+  const withArraySymbol = [1];
+  withArraySymbol[Symbol('k')] = 2;
+  assert.equal(withRef({ nested: withArraySymbol }).ok, false);
+  class ArrayWithToJSON extends Array { toJSON() { return []; } }
+  assert.equal(withRef({ nested: ArrayWithToJSON.from([1]) }).ok, false);
+
+  // 对照：正常的嵌套 JSON 仍通过
+  assert.equal(withRef({ nested: ['ok', { n: 1 }] }).ok, true);
+});
+
+test('appendCapsule 拒绝无法无损放进 JSON 的 ref 对象', () => {
+  const sparse = [];
+  sparse.length = 1;
+  assert.throws(
+    () => appendCapsule(emptyMemory(), { book: bookWeekly, capsule: { ...c1, ref: { nested: sparse } } }),
+    /ref/
+  );
+  const hidden = { visible: 1 };
+  Object.defineProperty(hidden, 'hidden', { value: 2, enumerable: false });
+  assert.throws(
+    () => appendCapsule(emptyMemory(), { book: bookWeekly, capsule: { ...c1, ref: hidden } }),
+    /ref/
+  );
+  assert.throws(
+    () => appendCapsule(emptyMemory(), { book: bookWeekly, capsule: { ...c1, ref: { [Symbol('x')]: 1 } } }),
+    /ref/
+  );
+  let reads = 0;
+  const getter = { get x() { return reads++ === 0 ? 1 : undefined; } };
+  assert.throws(
+    () => appendCapsule(emptyMemory(), { book: bookWeekly, capsule: { ...c1, ref: getter } }),
+    /ref/
+  );
+  assert.equal(reads, 0); // 入栈前校验不得执行 getter
+});
+
 test('同一本书不能有两个 active 胶囊', () => {
   let m = appendCapsule(emptyMemory(), { book: bookWeekly, capsule: c1 });
   m = appendCapsule(m, { book: { id: 'book-weekly' }, capsule: c2 });
