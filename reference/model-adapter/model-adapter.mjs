@@ -12,6 +12,7 @@ export const MODEL_ENV = {
 };
 
 const clean = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+const MAX_TIMEOUT_MS = 2147483647; // Node.js 定时器安全上限（2^31-1）
 
 export function loadModelConfig(env = process.env) {
   return {
@@ -39,8 +40,12 @@ export function assertModelConfig(config) {
 }
 
 // complete({ prompt, config, fetchImpl?, timeoutMs? }) → Promise<string>
+// timeoutMs：0 表示不限制超时；其余必须是 0..MAX_TIMEOUT_MS 的整数（毫秒）。
 export async function complete({ prompt, config, fetchImpl = globalThis.fetch, timeoutMs = 30000 } = {}) {
   if (typeof prompt !== 'string' || !prompt.trim()) throw new Error('prompt 不能为空');
+  if (typeof timeoutMs !== 'number' || !Number.isInteger(timeoutMs) || timeoutMs < 0 || timeoutMs > MAX_TIMEOUT_MS) {
+    throw new Error(`timeoutMs 必须是 0..${MAX_TIMEOUT_MS} 的整数（0 表示不限制）`);
+  }
   assertModelConfig(config);
   if (typeof fetchImpl !== 'function') throw new Error('缺少 fetch 实现：请传入 fetchImpl 或在支持 fetch 的环境运行');
 

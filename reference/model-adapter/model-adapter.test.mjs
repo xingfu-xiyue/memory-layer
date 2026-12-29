@@ -90,3 +90,46 @@ test('返回里没有文本 content 时报错', async () => {
   });
   await assert.rejects(() => complete({ prompt: 'hi', config, fetchImpl: emptyFetch }), /没有文本 content/);
 });
+
+test('complete 校验 timeoutMs：只接受 0..2147483647 的整数，非法值不发请求', async () => {
+  let calls = 0;
+  const countingFetch = async () => {
+    calls++;
+    return { ok: true, status: 200, async json() { return { choices: [{ message: { content: 'ok' } }] }; } };
+  };
+  for (const bad of [NaN, Infinity, -1, 1.5, '1000', null, 2147483648, 4294967296]) {
+    await assert.rejects(
+      () => complete({ prompt: 'hi', config, fetchImpl: countingFetch, timeoutMs: bad }),
+      /timeoutMs 必须是 0\.\.2147483647 的整数/
+    );
+  }
+  assert.equal(calls, 0);
+});
+
+test('complete：timeoutMs=0 表示不限制超时，不传 AbortSignal', async () => {
+  let seenSignal = 'unset';
+  const captureFetch = async (url, init) => {
+    seenSignal = init.signal;
+    return { ok: true, status: 200, async json() { return { choices: [{ message: { content: 'ok' } }] }; } };
+  };
+  const out = await complete({ prompt: 'hi', config, fetchImpl: captureFetch, timeoutMs: 0 });
+  assert.equal(out, 'ok');
+  assert.equal(seenSignal, undefined);
+});
+
+test('complete：正整数 timeoutMs 会带 AbortSignal，到点中断请求', async () => {
+  let seenSignal = null;
+  let aborted = false;
+  const hangFetch = (url, init) => {
+    seenSignal = init.signal;
+    return new Promise((resolve, reject) => {
+      init.signal.addEventListener('abort', () => { aborted = true; reject(init.signal.reason); });
+    });
+  };
+  await assert.rejects(
+    () => complete({ prompt: 'hi', config, fetchImpl: hangFetch, timeoutMs: 10 }),
+    /模型请求失败/
+  );
+  assert.ok(seenSignal instanceof AbortSignal);
+  assert.equal(aborted, true);
+});
