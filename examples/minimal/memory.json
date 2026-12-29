@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "books": [
+    {
+      "id": "book-weekly-report",
+      "title": "周报发送时间",
+      "shelf": "手/craft",
+      "top": "c2",
+      "stack": ["c2", "c1"],
+      "proximity": 2,
+      "status": "active",
+      "links": []
+    }
+  ],
+  "capsules": [
+    {
+      "id": "c1",
+      "at": "2026-01-02",
+      "what": "周报改成周五发送",
+      "feel": "",
+      "status": "superseded",
+      "nodeState": "已完成",
+      "ref": "session-demo#12",
+      "bookId": "book-weekly-report",
+      "tags": ["周报", "周五"],
+      "importance": 0.6
+    },
+    {
+      "id": "c2",
+      "at": "2026-01-09",
+      "what": "周报改成周四发送",
+      "feel": "",
+      "status": "active",
+      "nodeState": "未完成",
+      "ref": "session-demo#18",
+      "bookId": "book-weekly-report",
+      "tags": ["周报", "周四"],
+      "importance": 0.8
+    }
+  ]
+}
