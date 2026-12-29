@@ -47,6 +47,7 @@ const again = loadMemory('/tmp/memory.json');
 - `appendCapsule` 的新顶固定为 `active` + `未完成`（模板写入约定）；传 `待定` 或其它 `nodeState` 会被拒绝。入栈时 `tags` 与对象形式的 `ref` 会复制一份，之后改入参不影响快照。
 - `linkBooks` 不自动生成时间：`createdAt` 由调用者给；更新时没给就保留旧值。
 - `saveMemory` 先按原对象校验，再按「序列化 → 解析回来」后的 JSON 校验，坏值不会覆盖旧文件。
+- 对象形式的 `ref` 必须可无损 JSON 化：只接受普通对象 / 数组的数据属性；稀疏数组、Symbol 键、不可枚举属性、访问器属性、数组子类 / 额外属性和 `-0` 会被拒绝（保存后会丢或变值）；`appendCapsule` 与 `validateMemory` 都会拦。
 - `reference/recall` 只读栈顶、返回命中副本；改命中结果不影响原记忆快照。
 - 本模块只管**入栈胶囊**的最小闭环。永久记忆、待节点队列、审计 / 回滚、多写者权限、自动抽取 / 自动建链都不在这里；`docs/03` 里的那些设计仍然只是规范。
 - `nodeState = 待定` 的胶囊不能 `appendCapsule`：待定先放独立待定区，审批后再入栈。
@@ -59,6 +60,7 @@ const again = loadMemory('/tmp/memory.json');
   - `MEMORY_MODEL_API_KEY`：你自己的密钥
   - `MEMORY_MODEL_ID`：你自己的模型 id
 - `model-adapter.mjs` 只演示 OpenAI 兼容的 `POST {baseUrl}/chat/completions` 请求形状；别家 API 形状不同，请按 `complete({ prompt, config, fetchImpl, timeoutMs })` 的签名自行适配。
+- `timeoutMs` 只接受 `0..2147483647` 的整数：`0` 表示不限制超时，超过 Node.js 定时器上限或其它非法值会在发请求前报错。
 - 没配置时 `complete()` 会报「模型未配置」（列出缺哪几项），不会猜默认值。
 - 调用失败只报 HTTP 状态码，不把服务端响应正文拼进异常（避免把 prompt / 请求头回显进日志）。
 - 模型输出只是文本 / 候选，不会自动写入书或胶囊——**入栈由主窗 / 人决定**（见 `docs/03` §2 的写入流程）。
