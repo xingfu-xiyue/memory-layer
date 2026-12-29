@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "books": [
+    {
+      "id": "book-example-1",
+      "title": "示例书：第一个约定",
+      "shelf": "心/us/pact",
+      "top": "cap-1",
+      "stack": ["cap-1"],
+      "proximity": 1,
+      "status": "active",
+      "createdAt": "2026-12-01T10:00:00+08:00",
+      "links": [
+        { "toBookId": "book-example-2", "kind": "related", "weight": 0.8, "why": "同一条线索的延续", "createdAt": "2026-12-02T10:00:00+08:00" }
+      ]
+    },
+    {
+      "id": "book-example-2",
+      "title": "示例书：关于我们",
+      "shelf": "心/us/",
+      "top": "cap-2",
+      "stack": ["cap-2", "cap-3"],
+      "proximity": 1,
+      "status": "active",
+      "createdAt": "2026-12-02T10:00:00+08:00",
+      "links": []
+    },
+    {
+      "id": "book-example-3",
+      "title": "示例书：手边的做法",
+      "shelf": "手/craft",
+      "top": "cap-4",
+      "stack": ["cap-4", "cap-5"],
+      "proximity": 2,
+      "status": "active",
+      "createdAt": "2026-12-03T10:00:00+08:00",
+      "links": [
+        { "toBookId": "book-example-4", "kind": "related", "weight": 0.6, "why": "做法被用在日常里", "createdAt": "2026-12-04T10:00:00+08:00" }
+      ]
+    },
+    {
+      "id": "book-example-4",
+      "title": "示例书：日常的房间",
+      "shelf": "房间/日常",
+      "top": "cap-6",
+      "stack": ["cap-6"],
+      "proximity": 3,
+      "status": "active",
+      "createdAt": "2026-12-04T10:00:00+08:00",
+      "links": []
+    },
+    {
+      "id": "book-example-5",
+      "title": "示例书：屋外的世界",
+      "shelf": "屋外/世界",
+      "top": "cap-7",
+      "stack": ["cap-7"],
+      "proximity": 4,
+      "status": "active",
+      "createdAt": "2026-12-05T10:00:00+08:00",
+      "links": []
+    }
+  ],
+  "capsules": [
+    { "id": "cap-1", "version": 1, "useCount": 2, "at": "2026-12-01T10:00:00+08:00", "what": "示例：第一条约定——以后遇到类似的事就这样做", "feel": "安心", "nodeState": "已完成", "bookId": "book-example-1", "tags": ["示例", "约定"], "keywords": ["约定", "示例"] },
+    { "id": "cap-2", "version": 1, "useCount": 1, "at": "2026-12-02T10:00:00+08:00", "what": "示例：关于我们的一段说明", "feel": "暖", "nodeState": "未完成", "bookId": "book-example-2", "tags": ["示例"], "keywords": ["我们", "示例"] },
+    { "id": "cap-3", "version": 1, "useCount": 0, "at": "2026-12-02T09:00:00+08:00", "what": "示例：更早的一条，还在栈里", "feel": "平静", "nodeState": "已完成", "bookId": "book-example-2", "tags": ["示例"], "keywords": ["示例"] },
+    { "id": "cap-4", "version": 1, "useCount": 1, "at": "2026-12-03T10:00:00+08:00", "what": "示例：一个做法——先查再动手", "feel": "认真", "nodeState": "未完成", "bookId": "book-example-3", "tags": ["示例", "做法"], "keywords": ["做法", "示例"] },
+    { "id": "cap-5", "version": 1, "useCount": 0, "at": "2026-12-03T09:00:00+08:00", "what": "示例：做法的旧版本", "feel": "踏实", "nodeState": "已完成", "bookId": "book-example-3", "tags": ["示例"], "keywords": ["示例"] },
+    { "id": "cap-6", "version": 1, "useCount": 0, "at": "2026-12-04T10:00:00+08:00", "what": "示例：日常里的一件小事", "feel": "开心", "nodeState": "未完成", "bookId": "book-example-4", "tags": ["示例", "日常"], "keywords": ["日常", "示例"] },
+    { "id": "cap-7", "version": 1, "useCount": 0, "at": "2026-12-05T10:00:00+08:00", "what": "示例：外面世界的一条记录", "feel": "好奇", "nodeState": "未完成", "bookId": "book-example-5", "tags": ["示例"], "keywords": ["世界", "示例"] }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-29T15:00:00.000Z",
+  "items": {
+    "cap-1": { "bookId": "book-example-1", "title": "示例书：第一个约定", "lastTouchedAt": "2026-12-29T15:00:00.000Z", "useCount": 2, "weight": 0.9 },
+    "cap-2": { "bookId": "book-example-2", "title": "示例书：关于我们", "lastTouchedAt": "2026-12-29T15:00:00.000Z", "useCount": 1, "weight": 0.7 },
+    "cap-4": { "bookId": "book-example-3", "title": "示例书：手边的做法", "lastTouchedAt": "2026-12-29T15:00:00.000Z", "useCount": 1, "weight": 0.6 },
+    "cap-6": { "bookId": "book-example-4", "title": "示例书：日常的房间", "lastTouchedAt": "2026-12-29T15:00:00.000Z", "useCount": 0, "weight": 0.4 },
+    "cap-7": { "bookId": "book-example-5", "title": "示例书：屋外的世界", "lastTouchedAt": "2026-12-29T15:00:00.000Z", "useCount": 0, "weight": 0.3 }
+  }
+}
