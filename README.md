@@ -141,3 +141,11 @@ memory-layer/
 - 易过期内容（模型 / 价格 / 版本 / 接口）写日期 + 来源；
 - 红线先写，正文按需取；
 - 「节点」指记忆里的待节点机制（写在 `03-记忆.md`）；网络节点不在本仓库范围。
+
+## License
+
+原项目：Memory Layer（https://github.com/xingfu-xiyue/memory-layer），作者 xingfu-xiyue。
+
+本仓库的原创代码与文档采用 [Apache License 2.0](LICENSE)，版权归 xingfu-xiyue（2026）所有。再分发时请保留 [LICENSE](LICENSE) 与 [NOTICE](NOTICE) 中的归属声明；修改过的文件请注明改动（见许可证第 4 条）。
+
+`starmap/star3d-bundle.js` 内打包的 three.js（含 GLTFLoader）仍按 MIT 许可证分发，版权归 Three.js Authors 所有；全文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
