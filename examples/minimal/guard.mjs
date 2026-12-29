@@ -1,3 +1,6 @@
+// Copyright 2026 xingfu-xiyue
+// SPDX-License-Identifier: Apache-2.0
+
 // 最小闸门示例（纯函数，不依赖任何宿主）。
 // 正反例测试见 guard.test.mjs。
 const SUBSTANTIVE = new Set(['bash', 'write', 'edit', 'present', 'image_generate']);

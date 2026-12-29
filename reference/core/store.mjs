@@ -1,3 +1,6 @@
+// Copyright 2026 xingfu-xiyue
+// SPDX-License-Identifier: Apache-2.0
+
 // reference/core/store.mjs
 // JSON 存储参考实现：读文件 / 原子写文件（先校验，再 tmp → rename）。
 // 没有锁、没有审计、没有多写者协调——这些不在本模块里。

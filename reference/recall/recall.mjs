@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// Copyright 2026 xingfu-xiyue
+// SPDX-License-Identifier: Apache-2.0
+
 // reference/recall/recall.mjs
 // 只读栈顶的关键词召回（确定性参考实现）。
 // 不搜旧版本、不搜整库、不自动抽取；和 examples/minimal/recall.mjs 同一套打分规则。

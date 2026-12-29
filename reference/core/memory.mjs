@@ -1,3 +1,6 @@
+// Copyright 2026 xingfu-xiyue
+// SPDX-License-Identifier: Apache-2.0
+
 // reference/core/memory.mjs
 // 确定性记忆核心（最小参考实现）：
 // 书 = 一条线索；胶囊 = 每一版；书是一个栈，栈顶 = 当前有效版本。

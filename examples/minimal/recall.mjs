@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// Copyright 2026 xingfu-xiyue
+// SPDX-License-Identifier: Apache-2.0
+
 // 最小召回示例：读 memory.json，只在「书栈顶」里按关键词命中排序。
 // 用法：node recall.mjs 周报
 import fs from 'node:fs';

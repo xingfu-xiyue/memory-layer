@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// Copyright 2026 xingfu-xiyue
+// SPDX-License-Identifier: Apache-2.0
+
 // reference/demo.mjs
 // 最小走读：建书 → 加 c1 → 加 c2（旧顶 superseded）→ 只读栈顶召回。
 import { emptyMemory, appendCapsule } from './core/memory.mjs';

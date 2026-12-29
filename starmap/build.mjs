@@ -1,3 +1,6 @@
+// Copyright 2026 xingfu-xiyue
+// SPDX-License-Identifier: Apache-2.0
+
 // 星图构建脚本（memory-layer 公开模板版）
 // 读 state/data.json（书 / 胶囊 / 链接）+ 可选 layers.json / mood.json / 当天影子日志，
 // 组装成页面数据，注入 template.html 的占位符，输出一份可离线打开的星图 HTML。

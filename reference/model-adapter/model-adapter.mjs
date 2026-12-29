@@ -1,3 +1,6 @@
+// Copyright 2026 xingfu-xiyue
+// SPDX-License-Identifier: Apache-2.0
+
 // reference/model-adapter/model-adapter.mjs
 // 模型适配层（占位示例）：
 // - 不内置密钥、不绑定厂商、不保存默认模型；

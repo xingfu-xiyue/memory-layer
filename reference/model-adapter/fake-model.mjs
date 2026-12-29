@@ -1,3 +1,6 @@
+// Copyright 2026 xingfu-xiyue
+// SPDX-License-Identifier: Apache-2.0
+
 // reference/model-adapter/fake-model.mjs
 // 测试 / 演示用的不联网 fetch 假实现；不要在生产环境使用它调用真实模型。
 
