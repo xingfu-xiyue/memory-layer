@@ -16,8 +16,12 @@ node --test \
   reference/recall/recall.test.mjs \
   reference/recall/regression.test.mjs \
   reference/guard/guard.test.mjs \
-  reference/model-adapter/model-adapter.test.mjs
+  reference/model-adapter/model-adapter.test.mjs \
+  reference/index/*.test.mjs \
+  reference/authority/*.test.mjs \
+  reference/nodes/*.test.mjs
 node examples/minimal/guard.test.mjs
+node --test examples/run-examples.test.mjs
 node reference/demo.mjs
 node --test starmap/build.test.mjs
 node scripts/check-links.mjs

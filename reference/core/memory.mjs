@@ -17,6 +17,19 @@ const isPlainObject = (v) =>
   isObject(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 const isNonEmptyString = (v) => typeof v === 'string' && v.trim().length > 0;
 
+// 书放在「区/架」里（shelf 字符串，例：手/craft、心/us/pact）。
+// 区（第一段）决定 proximity：心 → 1，手 → 2，房间 → 3，屋外 → 4；新加区默认 3。
+export function proximityForShelf(shelf) {
+  const zone = String(shelf ?? '').trim().split('/')[0];
+  switch (zone) {
+    case '心': return 1;
+    case '手': return 2;
+    case '房间': return 3;
+    case '屋外': return 4;
+    default: return 3;
+  }
+}
+
 // id 只当标识符用；如果不小心被当作文件名拼进路径，不能让它穿越目录。
 // 允许中文和连字符等普通字符；拒绝路径分隔符、控制字符和 "." / ".."。
 function idIssue(value, label) {
@@ -101,7 +114,14 @@ export function validateMemory(memory) {
     else if (bookIds.has(book.id)) errors.push(`${where}.id 重复：${book.id}`);
     else bookIds.add(book.id);
     if (!isNonEmptyString(book.title)) errors.push(`${where}.title 必须是非空字符串`);
-    if (!isNonEmptyString(book.shelf)) errors.push(`${where}.shelf 必须是非空字符串`);
+    if (!isNonEmptyString(book.shelf)) {
+      errors.push(`${where}.shelf 必须是非空字符串`);
+    } else {
+      const parts = book.shelf.trim().split('/');
+      if (parts.length < 2 || parts.some((part) => part.trim() === '')) {
+        errors.push(`${where}.shelf 必须是「区/架」形式，每段非空（例：手/craft、心/us/pact）`);
+      }
+    }
     if (!Array.isArray(book.stack) || book.stack.some((x) => !isNonEmptyString(x))) {
       errors.push(`${where}.stack 必须是非空字符串组成的数组`);
     } else {
@@ -236,7 +256,7 @@ export function appendCapsule(memory, { book, capsule } = {}) {
       shelf: book.shelf,
       stack: [],
       top: null,
-      proximity: book.proximity ?? 3,
+      proximity: book.proximity ?? proximityForShelf(book.shelf),
       status: 'active',
       links: Array.isArray(book.links) ? structuredClone(book.links) : [],
     };

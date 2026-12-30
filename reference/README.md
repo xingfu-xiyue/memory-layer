@@ -1,4 +1,4 @@
-# reference/ —— 可运行的参考实现（第一批）
+# reference/ —— 可运行的参考实现
 
 > 这一层只放**确定性、可运行**的代码：书 / 胶囊 / 栈读写与版本替代、只读召回、闸门判定（复用现有）、模型适配占位。
 > 它不改变项目定位：仍是参考实现 + 模板，不是 SDK。`docs/03-记忆.md` §2 的「明确不做」（自动抽取、后台 manager、自动演化旧笔记、自动建链、纯向量黑盒、外部云/图库依赖、多 agent 自动共享）仍然不做。
@@ -7,8 +7,11 @@
 
 | 模块 | 内容 | 运行 |
 | --- | --- | --- |
-| `core/` | `memory.mjs`：`emptyMemory` / `validateMemory` / `appendCapsule`（压栈 + 旧顶 `superseded`）/ `linkBooks` / `getTopCapsule`；`store.mjs`：`loadMemory` / `saveMemory`（校验 + tmp → rename，坏文件不覆盖） | `node --test reference/core/core.test.mjs` |
+| `core/` | `memory.mjs`：`emptyMemory` / `validateMemory` / `appendCapsule`（压栈 + 旧顶 `superseded`）/ `linkBooks` / `getTopCapsule` / `proximityForShelf`；`store.mjs`：`loadMemory` / `saveMemory`（校验 + tmp → rename，坏文件不覆盖） | `node --test reference/core/core.test.mjs` |
 | `recall/` | 只读栈顶关键词召回（中文二元组、英文小写、同分固定、`maxChars`）；回归集在 `fixtures/` + `regression.test.mjs` | `node reference/recall/recall.mjs 周报`（可加 `--file 你的 memory.json`）；`node --test reference/recall/regression.test.mjs` |
+| `index/` | 三路索引（`three-route.mjs`）、旧馆兜底（`old-library.mjs`）、热层衰减（`hot-layer.mjs`）、永久记忆（`permanent.mjs`） | `node --test reference/index/*.test.mjs` |
+| `authority/` | 候选、审计日志、回滚、单一写者/应急写权、文件锁（`candidate` / `write-log` / `rollback` / `authority` / `lock`） | `node --test reference/authority/*.test.mjs` |
+| `nodes/` | 待节点、节点复查、唤醒运行时（`pending-nodes` / `node-review` / `review-runtime`） | `node --test reference/nodes/*.test.mjs` |
 | `guard/` | 直接 re-export `examples/minimal/guard.mjs` 的两个纯函数 | `node --test reference/guard/guard.test.mjs` |
 | `model-adapter/` | 模型配置读取 + `complete()` 请求占位（无密钥、无默认模型）；`fake-model.mjs` 是不联网的测试假实现 | `node --test reference/model-adapter/model-adapter.test.mjs` |
 | `demo.mjs` | 最小走读：建书 → c1 → c2（旧顶 superseded）→ 只读栈顶召回 | `node reference/demo.mjs` |
@@ -21,8 +24,13 @@ node --test \
   reference/recall/recall.test.mjs \
   reference/recall/regression.test.mjs \
   reference/guard/guard.test.mjs \
-  reference/model-adapter/model-adapter.test.mjs
+  reference/model-adapter/model-adapter.test.mjs \
+  reference/index/*.test.mjs \
+  reference/authority/*.test.mjs \
+  reference/nodes/*.test.mjs
 ```
+
+逐概念的可执行示例（创建 / 更新 / 召回 / 替代 / 失效 / 安全写入 / 星图诊断 / 三路索引 / 旧馆兜底 / 热层 / 永久记忆 / 权限审计回滚 / 待节点与唤醒）在 [`../examples/README.md`](../examples/README.md)；`node --test examples/run-examples.test.mjs` 会跑每个 `index.mjs`，并把标准输出与对应 README 的「预期输出」逐字比对。
 
 ## core 用法
 
@@ -80,7 +88,7 @@ const again = loadMemory('/tmp/memory.json');
 
 ## 坏数据与降级测试覆盖什么
 
-- `core`：BOM/CRLF、缺 `schemaVersion` 按 v1、版本过高拒绝读/写、损坏 JSON 不覆盖、坏文件不影响别的文件、重复 id、路径穿越、`validateMemory` 结构错误；
+- `core`：BOM/CRLF、缺 `schemaVersion` 按 v1、版本过高拒绝读/写、损坏 JSON 不覆盖、坏文件不影响别的文件、重复 id、路径穿越、`validateMemory` 结构错误、`shelf` 的「区/架」格式与 `proximity` 继承；
 - `recall`：空查询、同分稳定、预算整条、中文二元组/单字/英文大小写、应为空用例、旧版本不命中；
 - `guard`：闸 0 正反例、开工闸正反例，以及「拦不住 / 会误拦 / 闸 0 fail-closed / 流程闸 fail-open」四组边界反例；
 - `model-adapter`：未配置、空 prompt、非法的 `timeoutMs`、超时、429、401、非 JSON、截断、空响应、网络错误脱敏。

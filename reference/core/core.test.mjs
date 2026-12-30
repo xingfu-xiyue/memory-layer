@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { emptyMemory, validateMemory, appendCapsule, linkBooks, getTopCapsule } from './memory.mjs';
+import { emptyMemory, validateMemory, appendCapsule, linkBooks, getTopCapsule, proximityForShelf } from './memory.mjs';
 import { loadMemory, saveMemory } from './store.mjs';
 
 const bookWeekly = { id: 'book-weekly', title: '周报发送时间', shelf: '手/craft', proximity: 2 };
@@ -363,4 +363,51 @@ test('validateMemory：重复 id 与路径穿越写法被拒绝', () => {
   slashCap.books[0].stack = ['cap/../x'];
   slashCap.books[0].top = 'cap/../x';
   assert.ok(validateMemory(slashCap).errors.some((e) => e.includes('路径分隔符')));
+});
+
+test('shelf：区继承 proximity，新加区默认 3；没有区/架/书时新书自动建', () => {
+  assert.equal(proximityForShelf('心/us/pact'), 1);
+  assert.equal(proximityForShelf('手/craft'), 2);
+  assert.equal(proximityForShelf('房间/日常'), 3);
+  assert.equal(proximityForShelf('屋外/世界'), 4);
+  assert.equal(proximityForShelf('新区域/新架'), 3);
+  assert.equal(proximityForShelf('constructor/x'), 3);
+
+  const inHeart = appendCapsule(emptyMemory(), {
+    book: { id: 'book-heart', title: '心的新书', shelf: '心/约定' },
+    capsule: { id: 'c1', at: '2026-01-02', what: '一件小事', ref: 'session-demo#1' },
+  });
+  assert.equal(inHeart.books[0].proximity, 1);
+
+  const inNewZone = appendCapsule(emptyMemory(), {
+    book: { id: 'book-zone', title: '新区的新书', shelf: '新区域/新架' },
+    capsule: { id: 'c1', at: '2026-01-02', what: '一件小事', ref: 'session-demo#1' },
+  });
+  assert.equal(inNewZone.books[0].proximity, 3);
+  assert.equal(inNewZone.books[0].top, 'c1');
+
+  const single = appendCapsule(emptyMemory(), { book: bookWeekly, capsule: c1 });
+  single.books[0].shelf = '没斜杠';
+  assert.ok(validateMemory(single).errors.some((e) => e.includes('区/架')));
+  for (const badShelf of ['手//x', '手/a/', '手/ ', '手/ /x', '/手']) {
+    const m = appendCapsule(emptyMemory(), { book: bookWeekly, capsule: c1 });
+    m.books[0].shelf = badShelf;
+    assert.ok(
+      validateMemory(m).errors.some((e) => e.includes('区/架')),
+      `应拒绝空段 shelf：${JSON.stringify(badShelf)}`
+    );
+  }
+});
+
+test('shelf：旧数据没有 / 时加载失败并提示补成「区/架」', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'memory-core-shelf-'));
+  try {
+    const file = path.join(dir, 'memory.json');
+    const m = appendCapsule(emptyMemory(), { book: bookWeekly, capsule: c1 });
+    m.books[0].shelf = '书架A';
+    fs.writeFileSync(file, JSON.stringify(m), 'utf8');
+    assert.throws(() => loadMemory(file), /区\/架/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

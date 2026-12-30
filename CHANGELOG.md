@@ -2,6 +2,24 @@
 
 格式参照 Keep a Changelog；版本号遵循语义化版本。tag 只在 GitHub CI 变绿后打。
 
+## [0.3.0] - 2026-12-30
+
+### 新增
+
+- 逐概念可执行示例 `examples/01-create-memory` … `13-pending-nodes`（create / update / recall / supersede / invalidate / safe-write / inspect-starmap / three-route / old-library / hot-layer / permanent-memory / write-audit-rollback / pending-nodes），每个都有 `README.md`（概念 / 运行方法 / 预期输出 / 对应测试）和可独立运行的 `index.mjs`；`examples/run-examples.test.mjs` 逐字比对标准输出与 README 预期，并断言 stderr 为空。
+- `reference/core/memory.mjs` 新增 `proximityForShelf`；`appendCapsule` 新建书时按 `shelf` 第一段继承 `proximity`（心 1 / 手 2 / 房间 3 / 屋外 4，新加区默认 3）。
+- 新增 `reference/index/`：`three-route.mjs`（事件 / 情感 / 时间三路索引，0.6 门槛，0.15 / 0.05 权重，Asia/Shanghai）、`old-library.mjs`（旧馆兜底）、`hot-layer.mjs`（热层与衰减）、`permanent.mjs`（永久记忆）。
+- 新增 `reference/authority/`：`candidate`、`write-log`、`rollback`、`authority`（单一写者 / 应急写权）、`lock`。
+- 新增 `reference/nodes/`：`pending-nodes`、`node-review`、`review-runtime`。
+- 新增 `docs/10-规范-对照代码.md`：规范 → 参考实现 → 示例 → 自动验证对照表。
+
+### 变更
+
+- `validateMemory` 要求 `shelf` 为「区/架」形式（区 / 架都非空）。
+- 兼容性说明：此前 `shelf` 只检查非空；现在按 `docs/08` 既有约定检查「区/架」形式；旧数据里没有 `/` 的 `shelf` 在加载或保存时都会校验失败，需先补成 `区/架`（`loadMemory` 默认也校验）。
+- `docs/03` §5.3 热层记录字段从 `capId` 统一为 `capsuleId`（与参考实现一致）。
+- 文档与 CI 同步：根 README、`docs/03`、`docs/07`、`docs/08`、`reference/README.md`、`CONTRIBUTING.md`、`.github/workflows/ci.yml`。
+
 ## [0.2.2] - 2026-12-30
 
 ### 文档

@@ -8,7 +8,7 @@
 ## 第一次来，先看三件事
 
 1. **它解决什么问题**：长期运行的助手跨会话记不住事，覆盖式存储又会丢历史。这里用「书—胶囊—栈顶」只把当前有效的一层交给模型，旧版本留在栈里，原文用 `ref` 指回。详见 [07-接入指南.md](docs/07-接入指南.md) §0。
-2. **怎么接入自己的 Agent**：先把 `examples/minimal/` 跑通，再按痛点加层；两种 Agent 形态的接口点写在 [07-接入指南.md](docs/07-接入指南.md) §2–§3。
+2. **怎么接入自己的 Agent**：先把 `examples/minimal/` 跑通，再按 [`examples/`](examples/README.md) 的 01–07 逐个概念跑一遍，最后按痛点加层；两种 Agent 形态的接口点写在 [07-接入指南.md](docs/07-接入指南.md) §2–§3。
 3. **哪些现成能跑、哪些只是规范**：看下面的能力矩阵（`examples/minimal/`、`starmap/`、`reference/` 能跑；模型 API 由你自己配）；字段怎么填看 [08-数据结构.md](docs/08-数据结构.md)。
 
 ## 能力矩阵（先看这个）
@@ -17,14 +17,15 @@
 | --- | --- | --- |
 | [`starmap/`](starmap/README.md) | 可直接运行 | `cd starmap && node build.mjs`，用示例数据产出可打开的 `starmap.html`；页面里有只读「诊断视图」（被取代 / 从未召回 / 快忘了） |
 | [`examples/minimal/`](examples/minimal/README.md) | 可直接运行 | 最小闭环：一句话 → 胶囊 → 书栈 → 下一轮召回；`node recall.mjs 周报` |
-| [`reference/`](reference/README.md) | 可直接运行（第一批参考实现） | 确定性核心：书 / 胶囊 / 栈 + 版本替代 + 只读召回 + 闸门复用；模型适配需自行配 API（无密钥、无默认模型）；含召回回归集与坏数据 / 降级测试 |
+| [`examples/`](examples/README.md) | 可直接运行（示例输出 ↔ README 预期互验） | 01–13 十三个逐概念示例：创建 / 更新 / 召回 / 替代 / 失效 / 安全写入 / 星图诊断 / 三路索引 / 旧馆兜底 / 热层 / 永久记忆 / 权限审计回滚 / 待节点与唤醒；每个都有 README + `index.mjs` + 预期输出，`node --test examples/run-examples.test.mjs` 会逐字比对 |
+| [`reference/`](reference/README.md) | 可直接运行（参考实现） | 确定性核心（书 / 胶囊 / 栈、版本替代、校验、JSON 存储）、只读召回、三路索引、旧馆兜底、热层、永久记忆、写入权限与审计回滚、节点机制、闸门复用、模型适配占位；含召回回归集与坏数据 / 降级测试 |
 | [`docs/00-最小闭环.md`](docs/00-最小闭环.md) | 走读示例 | 同一件事从对话到星图的完整过程与 JSON |
 | [`docs/07-接入指南.md`](docs/07-接入指南.md) | 接入文档 | 回答「解决什么问题、怎么接入、哪些能跑」+ 两种 Agent 的接口点 + 自检清单 |
 | [`docs/08-数据结构.md`](docs/08-数据结构.md) | Schema 文档 | 书 / 胶囊 / 链接的字段、状态两层、`ref`、不变量与速查 |
 | `docs/01` `02` `03` `05` | 模板 / 规范 | 照着写自己的常驻块、人设、记忆与行动本子 |
 | [`docs/04-闸门.md`](docs/04-闸门.md) | 判据 + 伪代码 | 需要宿主提供工具守卫；也可照 `examples/minimal/guard.mjs` 自己包一层 |
 | 闸 0 危险动作审批（可选） | 规范 + 最小示例 | 默认关；按需看 [`docs/06`](docs/06-闸0-危险动作审批.md)，判据演示见 `examples/minimal/guard.mjs` 的 `guardDangerous` |
-| 三路索引 / 热层 / 权限审计 / 节点机制 / 永久记忆 | 设计规范 | 只有说明和字段，**没有实现代码**，要自己搭（最小读写、压栈与只读栈顶召回已有 `reference/` 参考实现） |
+| 三路索引 / 旧馆兜底 / 热层 / 永久记忆 / 权限审计与回滚 / 节点机制 | 参考实现（v0.3.0 新增） | 见 `reference/index/`（`three-route` / `old-library` / `hot-layer` / `permanent`）、`reference/authority/`、`reference/nodes/`；配套示例 08–13；宿主相关接口（会话扫描、唤醒通道、审批 UI）用注入回调自己接 |
 | 对抗验收（外部模型复核） | 仅规范 | 见 `05-行动须知.md` §6；没有示例脚本 |
 
 ## 三级路线（按需要往上加）
@@ -48,6 +49,7 @@
 | [07-接入指南.md](docs/07-接入指南.md) | 第一次接触先看：这套方法解决什么问题、怎么接入、现成可运行 vs 只是规范、边界 |
 | [08-数据结构.md](docs/08-数据结构.md) | 字段速查：Book / Capsule / Link、状态两层、`ref` 两种写法、写入校验的不变量 |
 | [09-FAQ.md](docs/09-FAQ.md) | 常见坑：中文分词与单字、召回预算、同分排序、模型输出不自动入栈、删文件≠删 git 历史、闸门边界 |
+| [10-规范-对照代码.md](docs/10-规范-对照代码.md) | 每个设计承诺 → 参考代码 → 可执行示例 → 自动验证的对照表 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 怎么贡献、本地测试命令、不要提交的东西 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更记录 |
 
@@ -58,6 +60,7 @@
   - `template.html`：脱敏页面模板；`star3d-bundle.js`：three.js 资源包
   - 示例数据与示例产物都在 `starmap/` 一层；运行：`cd starmap && node build.mjs`
 - [`examples/minimal/`](examples/minimal/README.md) —— 最小可运行例子（无需宿主）：`AGENTS.md` + `guide.md` + `memory.json` + `recall.mjs` + `guard.mjs`（含正反例测试）
+- [`examples/`](examples/README.md) —— 逐概念可执行示例（01–07）：每个目录都有 `README.md`（概念 / 运行方法 / 预期输出 / 对应测试）和 `index.mjs`；`node --test examples/run-examples.test.mjs` 会跑每一个并与 README 的「预期输出」逐字比对
 - [`reference/`](reference/README.md) —— 第一批可运行参考实现：
   - `core/`：书 / 胶囊 / 栈读写、`appendCapsule` 压栈与旧顶 `superseded`、`validateMemory`、JSON 存储（先校验再 tmp → rename）
   - `recall/`：只读栈顶的关键词召回（中文二元组、英文小写匹配、同分固定排序、可选 `maxChars` 按整条装入）；`fixtures/` + `regression.test.mjs` 是召回回归集
@@ -97,8 +100,12 @@ node --test \
   reference/recall/recall.test.mjs \
   reference/recall/regression.test.mjs \
   reference/guard/guard.test.mjs \
-  reference/model-adapter/model-adapter.test.mjs
+  reference/model-adapter/model-adapter.test.mjs \
+  reference/index/*.test.mjs \
+  reference/authority/*.test.mjs \
+  reference/nodes/*.test.mjs
 node examples/minimal/guard.test.mjs
+node --test examples/run-examples.test.mjs
 node reference/demo.mjs
 node --test starmap/build.test.mjs
 node scripts/check-links.mjs
