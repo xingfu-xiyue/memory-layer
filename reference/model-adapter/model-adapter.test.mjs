@@ -129,12 +129,19 @@ test('complete：正整数 timeoutMs 会带 AbortSignal，到点中断请求', a
       init.signal.addEventListener('abort', () => { aborted = true; reject(init.signal.reason); });
     });
   };
-  await assert.rejects(
-    () => complete({ prompt: 'hi', config, fetchImpl: hangFetch, timeoutMs: 10 }),
-    /模型请求超时/
-  );
-  assert.ok(seenSignal instanceof AbortSignal);
-  assert.equal(aborted, true);
+  // AbortSignal.timeout 的定时器可能被 unref；用普通定时器让事件循环撑到中断发生，
+  // 否则 Node 18 / 22 的 test runner 会以「Promise still pending」取消后续测试。
+  const keepAlive = setTimeout(() => {}, 1000);
+  try {
+    await assert.rejects(
+      () => complete({ prompt: 'hi', config, fetchImpl: hangFetch, timeoutMs: 10 }),
+      /模型请求超时/
+    );
+    assert.ok(seenSignal instanceof AbortSignal);
+    assert.equal(aborted, true);
+  } finally {
+    clearTimeout(keepAlive);
+  }
 });
 
 test('降级分类：429 限流、截断、非 JSON、网络错误可区分且都不返回文本', async () => {
