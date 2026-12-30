@@ -112,6 +112,34 @@ export function rollbackMemory(memory, record, { validate = true } = {}) {
       { code: 'LOG_INVALID' }
     );
   }
+  // 每个会被 before 改到的对象，都必须在 after 里有对应的当前状态，便于做冲突检查。
+  for (const id of Object.keys(before.books)) {
+    if (!Object.prototype.hasOwnProperty.call(after.books, id)) {
+      throw new RollbackError(
+        `写入日志 ${String(record.logId)} 的 after 快照缺少书 ${id}，无法确认当前状态`,
+        { code: 'LOG_INVALID' }
+      );
+    }
+  }
+  for (const id of Object.keys(before.capsules)) {
+    if (!Object.prototype.hasOwnProperty.call(after.capsules, id)) {
+      throw new RollbackError(
+        `写入日志 ${String(record.logId)} 的 after 快照缺少胶囊 ${id}，无法确认当前状态`,
+        { code: 'LOG_INVALID' }
+      );
+    }
+  }
+  for (const entry of before.links) {
+    const has = after.links.some(
+      (e) => e.fromBookId === entry.fromBookId && e.toBookId === entry.toBookId
+    );
+    if (!has) {
+      throw new RollbackError(
+        `写入日志 ${String(record.logId)} 的 after 快照缺少链接 ${entry.fromBookId}→${entry.toBookId}，无法确认当前状态`,
+        { code: 'LOG_INVALID' }
+      );
+    }
+  }
   // 冲突检查：日志之后若还有针对同一对象的更新，直接用旧 before 覆盖会静默丢掉新写入。
   const conflict = (what) => new RollbackError(
     `回滚冲突：日志 ${String(record.logId)} 之后 ${what} 还有更新；请先倒序回滚更新的日志，或只回滚最新一条`,

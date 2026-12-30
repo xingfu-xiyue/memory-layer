@@ -145,7 +145,7 @@ test('不支持的 command 抛错；坏快照 / 校验失败抛错且不改原 m
           books: { 'book-a': { ...structuredClone(memory.books[0]), top: 'a2', stack: ['a2', 'a1'] } },
           capsules: { a2: null },
           links: [],
-        }, snap(memory, ['book-a'], ['a1']))
+        }, snap(memory, ['book-a'], ['a1', 'a2']))
       ),
     (err) => err instanceof RollbackError && err.code === 'ROLLBACK_VALIDATION'
   );
@@ -245,7 +245,7 @@ test('端到端：真实写入→写日志→读回→回滚，三类 command �
       links: [{ fromBookId: 'book-a', toBookId: 'book-b', link: null }],
     };
     const afterLink = {
-      books: {},
+      books: { 'book-a': structuredClone(linked.books.find((b) => b.id === 'book-a')) },
       capsules: {},
       links: [{ fromBookId: 'book-a', toBookId: 'book-b', link: structuredClone(linked.books.find((b) => b.id === 'book-a').links[0]) }],
     };
@@ -294,6 +294,36 @@ test('rollback：after 为空快照时拒绝（无法确认当前状态）', () 
   const base = memoryWithTwoBooks();
   assert.throws(
     () => rollbackMemory(base, record('append', { books: {}, capsules: {}, links: [] }, {})),
+    (err) => err instanceof RollbackError && err.code === 'LOG_INVALID'
+  );
+});
+
+test('rollback：create 后出现指向被删书的链接时拒绝（校验失败，不静默悬空）', () => {
+  const base = memoryWithTwoBooks();
+  const created = appendCapsule(base, {
+    book: { id: 'book-c', title: '书 C', shelf: '手/c' },
+    capsule: { id: 'c1', at: '2026-01-03', what: 'C 的第一版', ref: 'session-demo#4' },
+  });
+  const linked = linkBooks(created, 'book-a', { toBookId: 'book-c', kind: 'related', weight: 1, why: '后加的链接' });
+  const logCreate = record(
+    'create',
+    { books: { 'book-c': null }, capsules: { c1: null }, links: [] },
+    snap(created, ['book-c'], ['c1'])
+  );
+  assert.throws(
+    () => rollbackMemory(linked, logCreate),
+    (err) => err instanceof RollbackError && err.code === 'ROLLBACK_VALIDATION'
+  );
+});
+
+test('rollback：before 里会被恢复的书在 after 缺对应项时拒绝（无法确认当前状态）', () => {
+  const base = memoryWithTwoBooks();
+  const appended = appendCapsule(base, { book: { id: 'book-a' }, capsule: capA2 });
+  const before = snap(base, ['book-a'], ['a1', 'a2']);
+  const after = snap(appended, ['book-a'], ['a1', 'a2']);
+  delete after.books['book-a'];
+  assert.throws(
+    () => rollbackMemory(appended, record('append', before, after)),
     (err) => err instanceof RollbackError && err.code === 'LOG_INVALID'
   );
 });
