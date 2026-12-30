@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [18.x, 20.x, 22.x]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Run reference + regression tests
+        run: |
+          node --test \
+            reference/core/core.test.mjs \
+            reference/recall/recall.test.mjs \
+            reference/recall/regression.test.mjs \
+            reference/guard/guard.test.mjs \
+            reference/model-adapter/model-adapter.test.mjs
+
+      - name: Run minimal guard test
+        run: node examples/minimal/guard.test.mjs
+
+      - name: Run demo
+        run: node reference/demo.mjs
+
+      - name: Build starmap
+        run: |
+          mkdir -p "$RUNNER_TEMP/starmap"
+          STARMAP_OUT="$RUNNER_TEMP/starmap/starmap.html" node starmap/build.mjs
+
+      - name: Test starmap build
+        run: node --test starmap/build.test.mjs
+
+      - name: Check relative links
+        run: node scripts/check-links.mjs
+
+      - name: Check .gitignore protects private data
+        run: |
+          git check-ignore -v memory.json state/data.json logs/x.jsonl memory.local.json .env starmap/persona.glb
+          if git check-ignore -q examples/minimal/memory.json; then
+            echo "examples/minimal/memory.json 不应被忽略" >&2
+            exit 1
+          fi
