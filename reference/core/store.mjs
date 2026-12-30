@@ -99,22 +99,26 @@ export function saveMemory(filePath, memory, { validate = true } = {}) {
       );
     }
   }
-  let serialized;
+  let json;
   try {
-    serialized = JSON.stringify(memory, null, 2) + '\n';
+    json = JSON.stringify(memory, null, 2);
   } catch (err) {
     throw new Error(`保存记忆失败（${filePath}）：无法序列化为 JSON：${err?.message ?? err}；本次未写入`);
   }
-  if (typeof serialized !== 'string') {
-    throw new Error(`保存记忆失败（${filePath}）：无法序列化为 JSON；本次未写入`);
+  if (typeof json !== 'string') {
+    throw new Error(
+      `保存记忆失败（${filePath}）：无法序列化为 JSON（undefined、函数、Symbol 等顶层值）；本次未写入`
+    );
+  }
+  const serialized = json + '\n';
+  // 序列化有效性不依赖 validate：即使 validate:false 也要确认写出去的是合法 JSON。
+  let roundTripped;
+  try {
+    roundTripped = JSON.parse(serialized);
+  } catch {
+    throw new Error(`保存记忆失败（${filePath}）：序列化结果不是合法 JSON；本次未写入`);
   }
   if (validate) {
-    let roundTripped;
-    try {
-      roundTripped = JSON.parse(serialized);
-    } catch (err) {
-      throw new Error(`保存记忆失败（${filePath}）：序列化结果不是合法 JSON：${err?.message ?? err}；本次未写入`);
-    }
     const result = validateMemory(roundTripped);
     if (!result.ok) {
       throw new Error(

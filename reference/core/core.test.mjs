@@ -306,6 +306,35 @@ test('store：坏 JSON 报错带文件、规则和修法；不覆盖损坏文件
   }
 });
 
+test('store：validate:false 也不允许把无法 JSON 化的值写成损坏文件', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'memory-core-json-'));
+  try {
+    for (const [name, value] of [
+      ['undefined', undefined],
+      ['function', () => {}],
+      ['symbol', Symbol('x')],
+      ['toJSON-undefined', { toJSON() { return undefined; } }],
+      ['bigint', 1n],
+      ['circular', (() => { const a = {}; a.self = a; return a; })()],
+    ]) {
+      const file = path.join(dir, `${name}.json`);
+      assert.throws(() => saveMemory(file, value, { validate: false }), /无法序列化为 JSON/);
+      assert.equal(fs.existsSync(file), false);
+    }
+    const defaultFile = path.join(dir, 'default.json');
+    assert.throws(() => saveMemory(defaultFile, undefined), /校验不通过/);
+    assert.equal(fs.existsSync(defaultFile), false);
+    const existing = path.join(dir, 'existing.json');
+    const m = appendCapsule(emptyMemory(), { book: bookWeekly, capsule: c1 });
+    saveMemory(existing, m);
+    assert.throws(() => saveMemory(existing, undefined, { validate: false }), /无法序列化为 JSON/);
+    assert.throws(() => saveMemory(existing, 1n, { validate: false }), /无法序列化为 JSON/);
+    assert.deepEqual(loadMemory(existing), m);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('validateMemory：重复 id 与路径穿越写法被拒绝', () => {
   const m = appendCapsule(emptyMemory(), { book: bookWeekly, capsule: c1 });
   const dupBook = structuredClone(m);

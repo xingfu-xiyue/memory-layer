@@ -2,6 +2,12 @@
 
 格式参照 Keep a Changelog；版本号遵循语义化版本。tag 只在 GitHub CI 变绿后打。
 
+## [0.2.1] - 2026-12-30
+
+### 修复
+
+- `store.saveMemory` 的 `{ validate: false }` 路径不再写出损坏文件：`JSON.stringify` 返回 `undefined`（如待写值本身是 `undefined` / 函数 / Symbol）时直接拒绝，且序列化结果始终做 JSON 可解析性检查。
+
 ## [0.2.0] - 2026-12-30
 
 这一批做「不出事」的收尾：把使用者会踩的坑、删不干净、误提交、坏数据和协作入口补上，不改变模板定位。
