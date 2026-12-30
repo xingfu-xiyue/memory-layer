@@ -49,7 +49,11 @@ function assertDuration(value, name) {
 
 function guardPassed(result) {
   if (result === false || result == null) return false;
-  if (typeof result === 'object' && result.ok === false) return false;
+  if (typeof result === 'object') {
+    // defense-in-depth：调用前必已 await，这里再拦一次未解包的 thenable
+    if (typeof result.then === 'function') return false;
+    if (result.ok === false) return false;
+  }
   return true;
 }
 
@@ -109,10 +113,12 @@ export function createReviewRuntime({
     }
 
     // 主窗守卫：失败 / 缺失 / 抛错都跳过，fail-closed。
+    // 守卫可以同步返回，也可以返回 Promise；await 后必须把解析结果赋回
+    // guardResult，否则 Promise 对象会被 guardPassed 当成通过（异步 false fail-open）。
     let guardResult;
     try {
       guardResult = typeof ensureMainGuard === 'function' ? ensureMainGuard() : false;
-      if (guardResult && typeof guardResult.then === 'function') await guardResult;
+      guardResult = await guardResult;
     } catch {
       guardResult = false;
     }

@@ -184,6 +184,42 @@ test('主窗守卫失败 / 抛错跳过，不消耗这一拍；修复后同一�
   assert.equal((await missingGuard.runtime.tick()).why, 'guard-failed');
 });
 
+test('异步主窗守卫 fail-closed：Promise<false> / reject 阻止扫描，Promise<true> 正常放行', async () => {
+  const asyncFalse = setup({
+    deps: {
+      ensureMainGuard: async () => {
+        asyncFalse.events.push('guard');
+        return false;
+      },
+    },
+  });
+  const refused = await asyncFalse.runtime.tick();
+  assert.equal(refused.notified, false);
+  assert.equal(refused.why, 'guard-failed');
+  assert.deepEqual(asyncFalse.events, ['guard']); // 不扫描、不调模型
+  assert.equal(asyncFalse.state.lastRunAt, null);
+
+  const asyncReject = setup({
+    deps: {
+      ensureMainGuard: async () => {
+        asyncReject.events.push('guard');
+        throw new Error('main window offline');
+      },
+    },
+  });
+  const threw = await asyncReject.runtime.tick();
+  assert.equal(threw.notified, false);
+  assert.equal(threw.why, 'guard-failed');
+  assert.deepEqual(asyncReject.events, ['guard']);
+  assert.equal(asyncReject.state.lastRunAt, null);
+
+  const asyncTrue = setup({ deps: { ensureMainGuard: async () => ({ ok: true }) } });
+  const passed = await asyncTrue.runtime.tick();
+  assert.equal(passed.notified, true);
+  assert.notEqual(asyncTrue.state.lastRunAt, null);
+  assert.deepEqual(asyncTrue.events, ['scan', 'model', 'claim', 'notify']);
+});
+
 test('agent 忙 / 缺失跳过：不 claim、不唤醒', async () => {
   const busy = setup({ deps: { isAgentBusy: () => true } });
   const busyRet = await busy.runtime.tick();

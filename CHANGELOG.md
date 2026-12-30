@@ -2,6 +2,13 @@
 
 格式参照 Keep a Changelog；版本号遵循语义化版本。tag 只在 GitHub CI 变绿后打。
 
+## [0.3.1] - 2026-12-30
+
+### 修复
+
+- `reference/nodes/review-runtime.mjs`：主窗守卫返回 Promise 时，`await` 的结果会赋回 `guardResult`；此前 Promise 对象被当成 truthy 放行（`async () => false` 仍会扫描、调用模型），现为 fail-closed。`guardPassed` 同时把未 await 的 thenable 判为失败。
+- 新增测试：异步守卫返回 `false` 或拒绝（reject）都阻止扫描、不写 `lastRunAt`；异步 `{ ok: true }` 正常放行。
+
 ## [0.3.0] - 2026-12-30
 
 ### 新增
