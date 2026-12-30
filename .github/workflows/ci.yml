@@ -26,11 +26,26 @@ jobs:
             reference/core/core.test.mjs \
             reference/recall/recall.test.mjs \
             reference/recall/regression.test.mjs \
+            reference/index/three-route.test.mjs \
+            reference/index/old-library.test.mjs \
+            reference/index/hot-layer.test.mjs \
+            reference/index/permanent.test.mjs \
+            reference/authority/authority.test.mjs \
+            reference/authority/candidate.test.mjs \
+            reference/authority/lock.test.mjs \
+            reference/authority/rollback.test.mjs \
+            reference/authority/write-log.test.mjs \
+            reference/nodes/node-review.test.mjs \
+            reference/nodes/pending-nodes.test.mjs \
+            reference/nodes/review-runtime.test.mjs \
             reference/guard/guard.test.mjs \
             reference/model-adapter/model-adapter.test.mjs
 
       - name: Run minimal guard test
         run: node examples/minimal/guard.test.mjs
+
+      - name: Run executable examples
+        run: node --test examples/run-examples.test.mjs
 
       - name: Run demo
         run: node reference/demo.mjs
