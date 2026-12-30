@@ -2,6 +2,12 @@
 
 格式参照 Keep a Changelog；版本号遵循语义化版本。tag 只在 GitHub CI 变绿后打。
 
+## [0.2.2] - 2026-12-30
+
+### 文档
+
+- 明确 `saveMemory` 的序列化契约：遵循 JavaScript `JSON.stringify` 语义（`undefined` 属性丢弃、数组空位 / `undefined` 变 `null`、`NaN` / `Infinity` 变 `null`、`-0` 变 `0`），不承诺无损往返；`{ validate: false }` 跳过 `validateMemory` 的全部检查（含 `capsule.ref` 的无损检查），仍保留目标文件保护与「写出合法 JSON」；模板外未知字段不做无损检查（见 `reference/README.md`）。
+
 ## [0.2.1] - 2026-12-30
 
 ### 修复

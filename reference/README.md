@@ -48,6 +48,7 @@ const again = loadMemory('/tmp/memory.json');
 - `appendCapsule` 的新顶固定为 `active` + `未完成`（模板写入约定）；传 `待定` 或其它 `nodeState` 会被拒绝。入栈时 `tags` 与对象形式的 `ref` 会复制一份，之后改入参不影响快照。
 - `linkBooks` 不自动生成时间：`createdAt` 由调用者给；更新时没给就保留旧值。
 - `saveMemory` 先按原对象校验，再按「序列化 → 解析回来」后的 JSON 校验；写前会确认现有文件可读且校验通过，**现有文件损坏或版本过高时拒绝覆盖**（先备份并修复或移走）。`{ validate: false }` 只跳过对待写对象的校验，**不跳过目标文件保护**；空文件视同尚未填写，可直接写入。无论是否 `validate: false`，写出去的内容都必须能 JSON 解析回来——`undefined`、函数、Symbol 这类无法序列化的顶层值会被拒绝，不会写出 `undefined` 文本。
+- `saveMemory` 的序列化遵循 JavaScript `JSON.stringify` 语义，**不承诺无损往返**：例如对象里值为 `undefined` 的属性会被丢弃，数组里的空位或 `undefined` 变成 `null`，`NaN` / `Infinity` 变成 `null`，`-0` 变成 `0`。`validate: true` 时，对象形式的 `ref` 另由 `validateMemory` 做无损 JSON 检查，但模板之外的未知字段仍按上述 JSON 语义处理；`{ validate: false }` 跳过 `validateMemory` 的全部检查（含 `ref`），全部字段按 JSON 语义序列化。要保证自定义字段也完整，请在调用前自己校验（无损 JSON 检查可参考 `core/memory.mjs` 里 `isJsonValue` 的做法）。
 - `loadMemory` 容忍 UTF-8 BOM / CRLF；**缺少 `schemaVersion` 按旧版 v1 在内存里补上**（不会自动改原文件）；版本高于实现或非法时拒绝读取，报错带文件、规则与 `docs/08` 修法提示。坏 JSON 报错不把原文片段带进异常（避免隐私数据进日志）。
 - 对象形式的 `ref` 必须可无损 JSON 化：只接受普通对象 / 数组的数据属性；稀疏数组、Symbol 键、不可枚举属性、访问器属性、数组子类 / 额外属性和 `-0` 会被拒绝（保存后会丢或变值）；`appendCapsule` 与 `validateMemory` 都会拦。
 - `id` 不能是 `.` / `..`，不能含 `/`、`\` 或控制字符（防路径穿越）；书 / 胶囊 / 引用指向不存在的 id 都会被校验拒绝。
