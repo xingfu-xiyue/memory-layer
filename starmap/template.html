@@ -1972,7 +1972,7 @@ function renderDefault() {
   panelBody.append(el('h3', '', '正中的心脏和右上角的角色'));
   panelBody.append(el('p', '', '正中间是一颗由留不长的星拼成的心脏（会亮会暗）：每 60 秒跳一下，点它（或右上角的 3D 角色）也会再跳一次。右上角坐着的是 3D 角色（Blender 渲染的抱膝小人）：记忆围着心脏慢慢转（自动旋转可关）。点星、搜索、回放时，会有一条弯弯的线从心脏出发飞向那段记忆，模拟我去找它、索引它；点「漫游」会随机带你去一颗星，每第 5 次会划过一场流星雨。'));
   panelBody.append(el('h3', '', '瞬时心绪与新生'));
-  panelBody.append(el('p', '', '中心散开又消失的小星 = 一时的心绪（视觉层，不是新记忆）。新馆 ' + (DATA.counts.newBooks || 0) + ' 本书、' + (DATA.counts.newCapsules || 0) + ' 颗有归属的新胶囊会从中心飞出、书落位、胶囊落进书里；旧馆 2053 条是已经落好的星。'));
+  panelBody.append(el('p', '', '中心散开又消失的小星 = 一时的心绪（视觉层，不是新记忆）。新馆 ' + (DATA.counts.newBooks || 0) + ' 本书、' + (DATA.counts.newCapsules || 0) + ' 颗有归属的新胶囊会从中心飞出、书落位、胶囊落进书里。'));
   panelBody.append(el('h3', '', '连线 · 点星才亮'));
   panelBody.append(el('p', '', '书与书之间有 ' + DATA.counts.links + ' 条真实 links（' + DATA.counts.linkBooks + ' 本书被连着）：平时藏着，点一颗星才亮它自己的连线，再点空白就熄掉。极细的星尘线只是同区的最近邻，帮你看清聚落，不是记忆关联。'));
   panelBody.append(el('h3', '', '今天想起过'));
@@ -1990,6 +1990,56 @@ function renderDefault() {
   const btn = el('button', 'btn-mini', '回放今天');
   btn.addEventListener('click', () => { if (isMobile) closePanel(); startReplay(); });
   panelBody.append(btn);
+  const diagBtn = el('button', 'btn-mini', '诊断视图：被取代 / 从未召回 / 快忘了');
+  diagBtn.addEventListener('click', renderDiagnostics);
+  panelBody.append(diagBtn);
+}
+
+// 只读诊断：不修改、不删除记忆；清理按 docs/03 §5.5 清库操作清单手动做。
+function renderDiagnostics() {
+  clearBody();
+  panelBody.append(el('div', 'eyebrow', '只读诊断 · 不改记忆库'));
+  panelBody.append(el('h2', '', '诊断视图：被取代与长期未召回'));
+  panelBody.append(el('p', 'muted', '只读检查，不修改、不删除任何记忆。要清理请按 docs/03 §5.5 的「清库操作清单」手动做；星图本身不提供编辑或删除按钮。'));
+  const groups = [
+    {
+      title: '被取代的旧版本',
+      note: '书栈里除栈顶外还有旧胶囊；旧版本仍可翻，不参与自动召回。',
+      list: books.map((b, i) => ({ b, i })).filter(({ b }) => Number(b.c || 0) > 1),
+      meta: (b) => '旧版本 ' + (b.c - 1) + ' 颗 · 栈里共 ' + b.c + ' 颗',
+    },
+    {
+      title: '从未被召回',
+      note: '热层 useCount = 0；可能刚入库，也可能长期没被想起。',
+      list: books.map((b, i) => ({ b, i })).filter(({ b }) => Number(b.u || 0) === 0),
+      meta: (b) => 'useCount 0 · weight ' + Number(b.w || 0).toFixed(2),
+    },
+    {
+      title: '快忘了',
+      note: '热层 weight < 0.15（03 §5.3 阈值；只不注入，不删）。',
+      list: books.map((b, i) => ({ b, i })).filter(({ b }) => (Number(b.w) || 0) < 0.15),
+      meta: (b) => 'weight ' + Number(b.w || 0).toFixed(2) + ' · useCount ' + b.u,
+    },
+  ];
+  for (const g of groups) {
+    panelBody.append(el('h3', '', g.title + '（' + g.list.length + '）'));
+    panelBody.append(el('p', 'muted', g.note));
+    if (!g.list.length) {
+      panelBody.append(el('p', 'muted', '没有。'));
+      continue;
+    }
+    for (const { b, i } of g.list.slice(0, 20)) {
+      const row = el('button', 'result-row');
+      row.append(el('span', 'rt', b.t));
+      row.append(el('span', 'rs', g.meta(b) + (b.lt ? ' · 最近触及 ' + fmtTime(b.lt) : ' · 没有热层记录') + ' · ' + b.id));
+      row.addEventListener('click', () => selectBook(i));
+      panelBody.append(row);
+    }
+    if (g.list.length > 20) panelBody.append(el('p', 'muted', '只显示前 20 本，共 ' + g.list.length + ' 本。'));
+  }
+  const back = el('button', 'btn-mini', '说明 / 回到星图');
+  back.addEventListener('click', () => { clearSelection(); });
+  panelBody.append(back);
 }
 
 function renderBook(i) {

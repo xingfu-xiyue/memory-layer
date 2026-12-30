@@ -1,0 +1,19 @@
+{
+  "_note": "召回回归用例：expect 为期望首先命中的 book.id；null 表示应为空。改召回规则或数据后先跑这一套。",
+  "cases": [
+    { "kind": "中文直查", "query": "周报", "expect": "book-weekly" },
+    { "kind": "中文改写", "query": "周报几点发", "expect": "book-weekly" },
+    { "kind": "中文改写", "query": "发周报的日子", "expect": "book-weekly" },
+    { "kind": "词序颠倒", "query": "周四 周报", "expect": "book-weekly" },
+    { "kind": "单字", "query": "报", "expect": "book-weekly" },
+    { "kind": "中英混合", "query": "api 端口", "expect": "book-deploy" },
+    { "kind": "中英混合", "query": "API 8080", "expect": "book-deploy" },
+    { "kind": "多词", "query": "相机 海边", "expect": "book-trip" },
+    { "kind": "多词跨书", "query": "相机 周报", "expect": "book-trip", "top3": ["book-trip", "book-weekly"] },
+    { "kind": "同义靠 tags", "query": "接口", "expect": "book-deploy" },
+    { "kind": "应为空", "query": "周五", "expect": null },
+    { "kind": "应为空", "query": "月报", "expect": null },
+    { "kind": "应为空", "query": "护照", "expect": null },
+    { "kind": "应为空", "query": "晴雨表", "expect": null }
+  ]
+}

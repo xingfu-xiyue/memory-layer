@@ -2,7 +2,7 @@
 
 一套给长期运行的 AI 助手用的「记忆层」模板：**人设分层、索引式加载、行动须知、闸门、记忆写入、星图**。
 
-> 公开模板，已脱敏：人物名、称呼、路径、账号用占位符；例子是示例。真实数据、密钥、3D 模型不进仓库。
+> 公开模板，已脱敏：人物名、称呼、路径、账号用占位符；例子是示例（**虚构数据，非真实记忆**）。真实数据、密钥、3D 模型不进仓库。
 > **这是一份做法与规范，不是即插即用的记忆库。** 先看下面的能力矩阵。
 
 ## 第一次来，先看三件事
@@ -15,9 +15,9 @@
 
 | 部分 | 状态 | 说明 |
 | --- | --- | --- |
-| [`starmap/`](starmap/README.md) | 可直接运行 | `cd starmap && node build.mjs`，用示例数据产出可打开的 `starmap.html` |
+| [`starmap/`](starmap/README.md) | 可直接运行 | `cd starmap && node build.mjs`，用示例数据产出可打开的 `starmap.html`；页面里有只读「诊断视图」（被取代 / 从未召回 / 快忘了） |
 | [`examples/minimal/`](examples/minimal/README.md) | 可直接运行 | 最小闭环：一句话 → 胶囊 → 书栈 → 下一轮召回；`node recall.mjs 周报` |
-| [`reference/`](reference/README.md) | 可直接运行（第一批参考实现） | 确定性核心：书 / 胶囊 / 栈 + 版本替代 + 只读召回 + 闸门复用；模型适配需自行配 API（无密钥、无默认模型） |
+| [`reference/`](reference/README.md) | 可直接运行（第一批参考实现） | 确定性核心：书 / 胶囊 / 栈 + 版本替代 + 只读召回 + 闸门复用；模型适配需自行配 API（无密钥、无默认模型）；含召回回归集与坏数据 / 降级测试 |
 | [`docs/00-最小闭环.md`](docs/00-最小闭环.md) | 走读示例 | 同一件事从对话到星图的完整过程与 JSON |
 | [`docs/07-接入指南.md`](docs/07-接入指南.md) | 接入文档 | 回答「解决什么问题、怎么接入、哪些能跑」+ 两种 Agent 的接口点 + 自检清单 |
 | [`docs/08-数据结构.md`](docs/08-数据结构.md) | Schema 文档 | 书 / 胶囊 / 链接的字段、状态两层、`ref`、不变量与速查 |
@@ -47,6 +47,9 @@
 | [06-闸0-危险动作审批.md](docs/06-闸0-危险动作审批.md) | **按需看**（默认不开）：危险动作审批的完整设计、配置、伪代码、取舍与开法 |
 | [07-接入指南.md](docs/07-接入指南.md) | 第一次接触先看：这套方法解决什么问题、怎么接入、现成可运行 vs 只是规范、边界 |
 | [08-数据结构.md](docs/08-数据结构.md) | 字段速查：Book / Capsule / Link、状态两层、`ref` 两种写法、写入校验的不变量 |
+| [09-FAQ.md](docs/09-FAQ.md) | 常见坑：中文分词与单字、召回预算、同分排序、模型输出不自动入栈、删文件≠删 git 历史、闸门边界 |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | 怎么贡献、本地测试命令、不要提交的东西 |
+| [CHANGELOG.md](CHANGELOG.md) | 版本变更记录 |
 
 ## 代码
 
@@ -57,16 +60,61 @@
 - [`examples/minimal/`](examples/minimal/README.md) —— 最小可运行例子（无需宿主）：`AGENTS.md` + `guide.md` + `memory.json` + `recall.mjs` + `guard.mjs`（含正反例测试）
 - [`reference/`](reference/README.md) —— 第一批可运行参考实现：
   - `core/`：书 / 胶囊 / 栈读写、`appendCapsule` 压栈与旧顶 `superseded`、`validateMemory`、JSON 存储（先校验再 tmp → rename）
-  - `recall/`：只读栈顶的关键词召回
+  - `recall/`：只读栈顶的关键词召回（中文二元组、英文小写匹配、同分固定排序、可选 `maxChars` 按整条装入）；`fixtures/` + `regression.test.mjs` 是召回回归集
   - `guard/`：直接复用 `examples/minimal/guard.mjs` 的纯函数
   - `model-adapter/`：模型配置接口 + `complete()` 占位 + 不联网假实现；**API 由使用者自行配置**，仓库不带密钥、不指定默认模型；模型输出不自动入栈
   - 测试：`reference/README.md` 里的 `node --test ...` 命令；演示：`node reference/demo.mjs`
+
+## 改成你自己的：必留 / 可删 / 应替换
+
+| 类别 | 内容 |
+| --- | --- |
+| **必留**（照搬或保留归属） | `LICENSE` / `NOTICE` / `THIRD_PARTY_NOTICES.md`；`docs/03-记忆.md` §2 的八项「不做」与 `docs/08` 的字段约定；如果你要硬闸，`docs/04` 的判据与 `examples/minimal/guard.mjs` 红线；`examples/minimal/AGENTS.md` 的常驻红线 |
+| **可删**（不接这两块时） | `starmap/` 整块（含生成 HTML 与 3D 资源包）；`reference/model-adapter/` 整块。删的时候同时删掉对应测试、CI 行和 README / 文档里的链接，其余测试仍通过 |
+| **应替换** | `examples/minimal/memory.json`、`reference/recall/fixtures/`、`starmap/data.json` / `layers.json` / `mood.json`；区域映射与 `shelf` 命名；文档里的占位符；模型配置环境变量（`MEMORY_MODEL_*`） |
+
+复用关系（删之前先看）：
+
+- `reference/guard/guard.mjs` 直接 re-export `examples/minimal/guard.mjs` 的两个纯函数——删了 `examples/minimal/guard.mjs`，`reference/guard` 会失效；
+- `reference/core/core.test.mjs` 与 `reference/recall` 的测试会读 `examples/minimal/memory.json` 作样例；
+- `examples/minimal/recall.mjs` 与 `reference/recall` 使用同一套打分规则；
+- 删掉任何文档后跑 `node scripts/check-links.mjs`，免得留下断链。
+
+## 隐私与防误提交
+
+- 示例数据全部是**虚构**的（`examples/minimal/memory.json`、`reference/recall/fixtures/`、`starmap/data.json` 用 `_note` 标明）；不要把自己的真实记忆写进示例再提交；
+- **fork 也是公开的**：要存真实记忆、私人星图或带个人信息的模型配置，建**私有**仓库，别在公开 fork 里放真实 `memory.json`、`.env`、密钥、聊天原文或未脱敏的星图 HTML；
+- 仓库自带 `.gitignore` 挡常见本地路径（根目录 `memory.json`、`state/`、`data/`、`logs/`、`.env*`、`*.key`、`*.pem`、`starmap/persona.*` 等），但它只是便利，不是保险——提交前看 `git status`；
+- 密钥一旦进过 git 历史要**立刻吊销换新**，删文件不等于删历史；清库步骤见 [`docs/03-记忆.md`](docs/03-记忆.md) §5.5。
+
+## 测试与检查
+
+不需要安装依赖；只需要 Node 18+。完整命令见 [`CONTRIBUTING.md`](CONTRIBUTING.md)：
+
+```sh
+node --test \
+  reference/core/core.test.mjs \
+  reference/recall/recall.test.mjs \
+  reference/recall/regression.test.mjs \
+  reference/guard/guard.test.mjs \
+  reference/model-adapter/model-adapter.test.mjs
+node examples/minimal/guard.test.mjs
+node reference/demo.mjs
+node --test starmap/build.test.mjs
+node scripts/check-links.mjs
+```
 
 ## 骨架
 
 ```text
 memory-layer/
 ├── README.md
+├── CONTRIBUTING.md
+├── CHANGELOG.md
+├── .gitignore
+├── .github/
+│   ├── workflows/ci.yml
+│   └── ISSUE_TEMPLATE/（bug_report.md、feature_request.md）
 ├── docs/
 │   ├── 00-最小闭环.md
 │   ├── 01-索引机制.md
@@ -76,7 +124,8 @@ memory-layer/
 │   ├── 05-行动须知.md
 │   ├── 06-闸0-危险动作审批.md
 │   ├── 07-接入指南.md
-│   └── 08-数据结构.md
+│   ├── 08-数据结构.md
+│   └── 09-FAQ.md
 ├── examples/
 │   └── minimal/
 │       ├── README.md
@@ -95,7 +144,9 @@ memory-layer/
 │   │   └── core.test.mjs
 │   ├── recall/
 │   │   ├── recall.mjs
-│   │   └── recall.test.mjs
+│   │   ├── recall.test.mjs
+│   │   ├── regression.test.mjs
+│   │   └── fixtures/（recall-memory.json、recall-cases.json）
 │   ├── guard/
 │   │   ├── guard.mjs
 │   │   └── guard.test.mjs
@@ -103,9 +154,12 @@ memory-layer/
 │       ├── model-adapter.mjs
 │       ├── fake-model.mjs
 │       └── model-adapter.test.mjs
+├── scripts/
+│   └── check-links.mjs
 └── starmap/
     ├── README.md
     ├── build.mjs
+    ├── build.test.mjs
     ├── template.html
     ├── star3d-bundle.js
     ├── data.json / layers.json / mood.json

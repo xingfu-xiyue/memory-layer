@@ -21,8 +21,9 @@ test('旧版关键词（周五）不再命中', () => {
   assert.deepEqual(recall(sample, '周五'), []);
 });
 
-test('query 不能为空', () => {
-  assert.throws(() => recall(sample, '  '), /query 不能为空/);
+test('空查询返回空数组', () => {
+  assert.deepEqual(recall(sample, '  '), []);
+  assert.deepEqual(recall(sample, undefined), []);
 });
 
 test('返回副本：改命中结果不影响原 memory', () => {
@@ -56,4 +57,69 @@ test('topK 生效且分数高的在前', () => {
   assert.equal(hits.length, 1);
   assert.equal(hits[0].capsule.id, 'x1');
   assert.equal(recall(memory, '周报 周四').length, 2);
+});
+
+test('中文二元组命中改写与单字；英文按小写匹配', () => {
+  const memory = {
+    schemaVersion: 1,
+    books: [
+      { id: 'b-deploy', title: '部署与接口', shelf: '手/craft', stack: ['d1'], top: 'd1', links: [] },
+    ],
+    capsules: [
+      {
+        id: 'd1',
+        at: '2026-01-10',
+        what: '部署用 API 监听 8080 端口',
+        status: 'active',
+        nodeState: '未完成',
+        ref: 'a#1',
+        bookId: 'b-deploy',
+        tags: ['接口'],
+      },
+    ],
+  };
+  assert.equal(recall(memory, '什么时候部署')[0]?.capsule.id, 'd1');
+  assert.equal(recall(memory, 'api 端口')[0]?.capsule.id, 'd1');
+  assert.equal(recall(memory, '端')[0]?.capsule.id, 'd1');
+  assert.deepEqual(recall(memory, '汇报'), []);
+});
+
+test('同分排序稳定：at 相等时按 book.id → capsule.id 固定次序', () => {
+  const memory = {
+    schemaVersion: 1,
+    books: [
+      { id: 'b-b', title: 'B', shelf: '手/x', stack: ['cb'], top: 'cb', links: [] },
+      { id: 'b-a', title: 'A', shelf: '手/x', stack: ['ca'], top: 'ca', links: [] },
+    ],
+    capsules: [
+      { id: 'cb', at: '2026-01-01', what: '周报发送', status: 'active', nodeState: '未完成', ref: 'x#1', bookId: 'b-b' },
+      { id: 'ca', at: '2026-01-01', what: '周报发送', status: 'active', nodeState: '未完成', ref: 'x#2', bookId: 'b-a' },
+    ],
+  };
+  const first = recall(memory, '周报').map((h) => h.book.id);
+  const second = recall(memory, '周报').map((h) => h.book.id);
+  assert.deepEqual(first, ['b-a', 'b-b']);
+  assert.deepEqual(second, first);
+});
+
+test('maxChars 预算按整条装入，装不下就停，不返回半条', () => {
+  const memory = {
+    schemaVersion: 1,
+    books: [
+      { id: 'b-late', title: '晚', shelf: '手/x', stack: ['late'], top: 'late', links: [] },
+      { id: 'b-early', title: '早', shelf: '手/x', stack: ['early'], top: 'early', links: [] },
+    ],
+    capsules: [
+      { id: 'late', at: '2026-01-02', what: '周报发送', status: 'active', nodeState: '未完成', ref: 'x#1', bookId: 'b-late' },
+      { id: 'early', at: '2026-01-01', what: '周报', status: 'active', nodeState: '未完成', ref: 'x#2', bookId: 'b-early' },
+    ],
+  };
+  const one = recall(memory, '周报', { maxChars: 4 });
+  assert.equal(one.length, 1);
+  assert.equal(one[0].capsule.id, 'late');
+  assert.equal(one[0].capsule.what, '周报发送');
+  assert.deepEqual(recall(memory, '周报', { maxChars: 3 }), []);
+  assert.deepEqual(recall(memory, '周报', { maxChars: 0 }), []);
+  assert.throws(() => recall(memory, '周报', { maxChars: -1 }), /maxChars 必须是非负整数/);
+  assert.throws(() => recall(memory, '周报', { maxChars: 1.5 }), /maxChars 必须是非负整数/);
 });

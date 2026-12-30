@@ -17,6 +17,17 @@ const isPlainObject = (v) =>
   isObject(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 const isNonEmptyString = (v) => typeof v === 'string' && v.trim().length > 0;
 
+// id 只当标识符用；如果不小心被当作文件名拼进路径，不能让它穿越目录。
+// 允许中文和连字符等普通字符；拒绝路径分隔符、控制字符和 "." / ".."。
+function idIssue(value, label) {
+  if (!isNonEmptyString(value)) return `${label} 必须是非空字符串`;
+  if (value === '.' || value === '..') return `${label} 不能是 "." 或 ".."（会被当成路径穿越）`;
+  if (/[\\/\u0000-\u001f]/.test(value)) {
+    return `${label} 不能包含路径分隔符或控制字符（${JSON.stringify(value)}）`;
+  }
+  return null;
+}
+
 // 判断一个值能否无损地放进 JSON（拒绝函数 / undefined / NaN / Date / 普通对象以外的实例 / 环 /
 // 稀疏数组 / Symbol 键 / 不可枚举属性）
 function isJsonValue(value, stack = new Set()) {
@@ -66,7 +77,16 @@ export function emptyMemory() {
 export function validateMemory(memory) {
   const errors = [];
   if (!isObject(memory)) return { ok: false, errors: ['顶层必须是对象'] };
-  if (memory.schemaVersion !== SCHEMA_VERSION) errors.push(`schemaVersion 必须是 ${SCHEMA_VERSION}`);
+  if (!Number.isInteger(memory.schemaVersion) || memory.schemaVersion < 1) {
+    errors.push(`schemaVersion 必须是正整数（当前模板为 ${SCHEMA_VERSION}）`);
+  } else if (memory.schemaVersion > SCHEMA_VERSION) {
+    errors.push(
+      `schemaVersion=${memory.schemaVersion} 高于本实现支持的最高版本 ${SCHEMA_VERSION}；` +
+        '请先按 docs/08-数据结构.md §8 手动迁移，或换用支持该版本的代码，不要用旧代码写回'
+    );
+  } else if (memory.schemaVersion !== SCHEMA_VERSION) {
+    errors.push(`schemaVersion=${memory.schemaVersion} 不是当前支持的版本 ${SCHEMA_VERSION}；请按 docs/08-数据结构.md §8 手动迁移`);
+  }
   if (!Array.isArray(memory.books)) errors.push('books 必须是数组');
   if (!Array.isArray(memory.capsules)) errors.push('capsules 必须是数组');
   if (errors.length) return { ok: false, errors };
@@ -76,7 +96,8 @@ export function validateMemory(memory) {
   for (const [i, book] of memory.books.entries()) {
     const where = `books[${i}]`;
     if (!isObject(book)) { errors.push(`${where} 必须是对象`); continue; }
-    if (!isNonEmptyString(book.id)) errors.push(`${where}.id 必须是非空字符串`);
+    const bookIdIssue = idIssue(book.id, `${where}.id`);
+    if (bookIdIssue) errors.push(bookIdIssue);
     else if (bookIds.has(book.id)) errors.push(`${where}.id 重复：${book.id}`);
     else bookIds.add(book.id);
     if (!isNonEmptyString(book.title)) errors.push(`${where}.title 必须是非空字符串`);
@@ -117,7 +138,8 @@ export function validateMemory(memory) {
   for (const [i, cap] of memory.capsules.entries()) {
     const where = `capsules[${i}]`;
     if (!isObject(cap)) { errors.push(`${where} 必须是对象`); continue; }
-    if (!isNonEmptyString(cap.id)) errors.push(`${where}.id 必须是非空字符串`);
+    const capIdIssue = idIssue(cap.id, `${where}.id`);
+    if (capIdIssue) errors.push(capIdIssue);
     else if (capIds.has(cap.id)) errors.push(`${where}.id 重复：${cap.id}`);
     else capIds.add(cap.id);
     for (const field of ['at', 'what']) {

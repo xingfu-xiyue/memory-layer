@@ -1,0 +1,86 @@
+{
+  "_note": "虚构示例数据：仅用于召回回归，不含任何真实记忆、密钥或个人路径。",
+  "schemaVersion": 1,
+  "books": [
+    {
+      "id": "book-weekly",
+      "title": "周报发送时间",
+      "shelf": "手/craft",
+      "stack": ["c2", "c1"],
+      "top": "c2",
+      "proximity": 2,
+      "status": "active",
+      "links": []
+    },
+    {
+      "id": "book-deploy",
+      "title": "部署与接口",
+      "shelf": "手/craft",
+      "stack": ["d1"],
+      "top": "d1",
+      "proximity": 2,
+      "status": "active",
+      "links": []
+    },
+    {
+      "id": "book-trip",
+      "title": "周末出行清单",
+      "shelf": "房间/日常",
+      "stack": ["t1"],
+      "top": "t1",
+      "proximity": 3,
+      "status": "active",
+      "links": []
+    }
+  ],
+  "capsules": [
+    {
+      "id": "c1",
+      "at": "2026-01-02",
+      "what": "周报改成周五发送",
+      "feel": "",
+      "status": "superseded",
+      "nodeState": "已完成",
+      "ref": "demo#12",
+      "bookId": "book-weekly",
+      "tags": ["周报", "周五"],
+      "importance": 0.6
+    },
+    {
+      "id": "c2",
+      "at": "2026-01-09",
+      "what": "周报改成周四发送",
+      "feel": "",
+      "status": "active",
+      "nodeState": "未完成",
+      "ref": "demo#18",
+      "bookId": "book-weekly",
+      "tags": ["周报", "周四"],
+      "importance": 0.8
+    },
+    {
+      "id": "d1",
+      "at": "2026-01-10",
+      "what": "部署用 API 监听 8080 端口",
+      "feel": "",
+      "status": "active",
+      "nodeState": "未完成",
+      "ref": "demo#30",
+      "bookId": "book-deploy",
+      "tags": ["API", "接口", "端口", "8080"],
+      "importance": 1
+    },
+    {
+      "id": "t1",
+      "at": "2026-01-11",
+      "what": "周末去海边要带相机和外套",
+      "feel": "",
+      "status": "active",
+      "nodeState": "未完成",
+      "ref": "demo#40",
+      "bookId": "book-trip",
+      "tags": ["出行", "海边", "相机"],
+      "importance": 1
+    }
+  ]
+}

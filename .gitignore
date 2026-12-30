@@ -1,0 +1,24 @@
+# 本地真实记忆与运行数据（示例和 fixtures 不在此列）
+/memory.json
+!examples/minimal/memory.json
+/state/
+/data/
+/logs/
+*.local.json
+memory.local.json
+
+# 密钥与环境配置
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+
+# 本机私有人物素材（星图可选预览 / 3D 模型）
+starmap/persona.png
+starmap/persona.glb
+
+# 依赖与临时产物
+node_modules/
+*.tmp-*

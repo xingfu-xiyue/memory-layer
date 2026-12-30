@@ -7,6 +7,10 @@
 // - 使用者自己在环境变量里配置 API（见下）；
 // - 只演示 OpenAI 兼容的 chat/completions 请求形状；别的 API 请按同一签名自行适配；
 // - 模型输出只是文本/候选，不写书或胶囊——是否入栈由主窗 / 人决定。
+// 错误口径（都只返回文本错误，绝不写入记忆）：
+//   模型未配置 / 模型请求超时 / 模型请求失败（网络）/ 模型调用失败：HTTP 429（限流）
+//   / 模型返回不是 JSON / 模型输出被截断（finish_reason=length）/ 模型返回里没有文本 content（空响应）
+// 报错不包含 API key，也不拼接服务端响应正文。
 
 export const MODEL_ENV = {
   baseUrl: 'MEMORY_MODEL_BASE_URL',
@@ -16,6 +20,17 @@ export const MODEL_ENV = {
 
 const clean = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const MAX_TIMEOUT_MS = 2147483647; // Node.js 定时器安全上限（2^31-1）
+
+function redact(text, config) {
+  let out = String(text ?? '');
+  const key = clean(config?.apiKey);
+  if (key) {
+    for (const variant of new Set([key, encodeURIComponent(key)])) {
+      out = out.split(variant).join('[masked]');
+    }
+  }
+  return out;
+}
 
 export function loadModelConfig(env = process.env) {
   return {
@@ -73,21 +88,38 @@ export async function complete({ prompt, config, fetchImpl = globalThis.fetch, t
       signal,
     });
   } catch (err) {
-    throw new Error(`模型请求失败：${err?.message ?? err}`);
+    if (err?.name === 'TimeoutError' || (signal?.aborted && err?.name === 'AbortError')) {
+      throw new Error(
+        `模型请求超时（timeoutMs=${timeoutMs}）；请调大 timeoutMs 或检查网络与模型服务（模型调用失败，未写入记忆）`
+      );
+    }
+    throw new Error(`模型请求失败：${redact(err?.message ?? err, config)}；请检查网络与 baseUrl（未写入记忆）`);
   }
 
   if (!res?.ok) {
     // 不把服务端响应正文拼进异常：网关错误可能回显 prompt、请求头或诊断信息。
-    throw new Error(`模型调用失败：HTTP ${res?.status ?? '未知'}`);
+    const status = res?.status ?? '未知';
+    if (status === 429) {
+      throw new Error('模型调用失败：HTTP 429（被限流或配额不足，可稍后重试；未写入记忆）');
+    }
+    throw new Error(`模型调用失败：HTTP ${status}；请检查配置、配额与服务状态（未写入记忆）`);
   }
 
   let data;
   try {
     data = await res.json();
-  } catch (err) {
-    throw new Error(`模型返回不是 JSON：${err?.message ?? err}`);
+  } catch {
+    throw new Error(
+      '模型返回不是 JSON；请检查 baseUrl 是否指向兼容 /chat/completions 的接口（未写入记忆）'
+    );
   }
-  const text = data?.choices?.[0]?.message?.content;
-  if (typeof text !== 'string' || !text.trim()) throw new Error('模型返回里没有文本 content');
+  const choice = data?.choices?.[0];
+  if (choice?.finish_reason === 'length') {
+    throw new Error('模型输出被截断（finish_reason=length）；请缩短 prompt 或调大输出上限，截断结果不当作完整候选（未写入记忆）');
+  }
+  const text = choice?.message?.content;
+  if (typeof text !== 'string' || !text.trim()) {
+    throw new Error('模型返回里没有文本 content（空响应）；请检查模型或稍后重试（未写入记忆）');
+  }
   return text;
 }

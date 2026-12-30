@@ -216,3 +216,122 @@ test('store：往返保存与坏文件拒绝', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('store：BOM 与 CRLF 可读，读回内容与写入一致', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'memory-core-bom-'));
+  try {
+    const file = path.join(dir, 'memory.json');
+    const m = appendCapsule(emptyMemory(), { book: bookWeekly, capsule: c1 });
+    const crlf = JSON.stringify(m, null, 2).replace(/\n/g, '\r\n') + '\r\n';
+    fs.writeFileSync(file, '\uFEFF' + crlf, 'utf8');
+    assert.deepEqual(loadMemory(file), m);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('store：缺少 schemaVersion 按旧版 v1 读取（只在内存补，不改原文件）', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'memory-core-legacy-'));
+  try {
+    const file = path.join(dir, 'memory.json');
+    const m = appendCapsule(emptyMemory(), { book: bookWeekly, capsule: c1 });
+    const legacy = structuredClone(m);
+    delete legacy.schemaVersion;
+    fs.writeFileSync(file, JSON.stringify(legacy, null, 2), 'utf8');
+    const loaded = loadMemory(file);
+    assert.equal(loaded.schemaVersion, 1);
+    assert.deepEqual(validateMemory(loaded), { ok: true, errors: [] });
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).schemaVersion, undefined);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('store：版本高于支持值时拒绝读和写，提示迁移且不覆盖原文件', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'memory-core-ver-'));
+  try {
+    const file = path.join(dir, 'memory.json');
+    const future = JSON.stringify({ schemaVersion: 99, books: [], capsules: [] }) + '\n';
+    fs.writeFileSync(file, future, 'utf8');
+    assert.throws(() => loadMemory(file), /schemaVersion=99 高于本实现支持的最高版本 1.*§8/);
+    assert.throws(
+      () => saveMemory(file, emptyMemory()),
+      /现有文件校验不通过.*schemaVersion=99 高于本实现.*为避免覆盖旧数据/
+    );
+    assert.equal(fs.readFileSync(file, 'utf8'), future);
+    const fresh = path.join(dir, 'new.json');
+    assert.throws(() => saveMemory(fresh, { schemaVersion: 99, books: [], capsules: [] }), /校验不通过.*高于本实现.*§8/);
+    assert.equal(fs.existsSync(fresh), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('store：坏 JSON 报错带文件、规则和修法；不覆盖损坏文件，也不影响别的文件', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'memory-core-bad-'));
+  try {
+    const bad = path.join(dir, 'bad.json');
+    const good = path.join(dir, 'good.json');
+    const m = appendCapsule(emptyMemory(), { book: bookWeekly, capsule: c1 });
+    const broken = '{ "schemaVersion": 1, "books": [ { "what": "SECRET_LEAK_MARKER" ';
+    fs.writeFileSync(bad, broken, 'utf8');
+    saveMemory(good, m);
+
+    assert.throws(() => loadMemory(bad), (err) => {
+      assert.match(err.message, /bad\.json/);
+      assert.match(err.message, /JSON 解析错误/);
+      assert.match(err.message, /docs\/08-数据结构\.md/);
+      assert.doesNotMatch(err.message, /SECRET_LEAK_MARKER/);
+      return true;
+    });
+    assert.equal(fs.readFileSync(bad, 'utf8'), broken);
+    assert.throws(
+      () => saveMemory(bad, m),
+      /现有文件不是合法 JSON.*为避免覆盖损坏文件.*先备份并修复或移走/
+    );
+    assert.throws(
+      () => saveMemory(bad, m, { validate: false }),
+      /现有文件不是合法 JSON.*为避免覆盖损坏文件/
+    );
+    assert.equal(fs.readFileSync(bad, 'utf8'), broken);
+    assert.deepEqual(loadMemory(good), m);
+    saveMemory(good, appendCapsule(m, { book: { id: 'book-weekly' }, capsule: c2 }));
+    assert.equal(loadMemory(good).capsules.length, 2);
+    const empty = path.join(dir, 'empty.json');
+    fs.writeFileSync(empty, '', 'utf8');
+    saveMemory(empty, m);
+    assert.deepEqual(loadMemory(empty), m);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('validateMemory：重复 id 与路径穿越写法被拒绝', () => {
+  const m = appendCapsule(emptyMemory(), { book: bookWeekly, capsule: c1 });
+  const dupBook = structuredClone(m);
+  dupBook.books.push(structuredClone(dupBook.books[0]));
+  assert.ok(validateMemory(dupBook).errors.some((e) => e.includes('id 重复')));
+  const dupCap = structuredClone(m);
+  dupCap.capsules.push(structuredClone(dupCap.capsules[0]));
+  assert.ok(validateMemory(dupCap).errors.some((e) => e.includes('id 重复')));
+
+  assert.throws(
+    () => appendCapsule(emptyMemory(), {
+      book: { ...bookWeekly, id: '../escape/book' },
+      capsule: c1,
+    }),
+    /路径分隔符|路径穿越/
+  );
+  assert.throws(
+    () => appendCapsule(emptyMemory(), {
+      book: bookWeekly,
+      capsule: { ...c1, id: '..' },
+    }),
+    /不能是 "\." 或 "\.\."/
+  );
+  const slashCap = appendCapsule(emptyMemory(), { book: bookWeekly, capsule: c1 });
+  slashCap.capsules[0].id = 'cap/../x';
+  slashCap.books[0].stack = ['cap/../x'];
+  slashCap.books[0].top = 'cap/../x';
+  assert.ok(validateMemory(slashCap).errors.some((e) => e.includes('路径分隔符')));
+});

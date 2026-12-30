@@ -131,8 +131,63 @@ test('complete：正整数 timeoutMs 会带 AbortSignal，到点中断请求', a
   };
   await assert.rejects(
     () => complete({ prompt: 'hi', config, fetchImpl: hangFetch, timeoutMs: 10 }),
-    /模型请求失败/
+    /模型请求超时/
   );
   assert.ok(seenSignal instanceof AbortSignal);
   assert.equal(aborted, true);
+});
+
+test('降级分类：429 限流、截断、非 JSON、网络错误可区分且都不返回文本', async () => {
+  const http429 = async () => ({ ok: false, status: 429, async json() { return {}; } });
+  await assert.rejects(
+    () => complete({ prompt: 'hi', config, fetchImpl: http429 }),
+    (err) => {
+      assert.match(err.message, /HTTP 429.*限流/);
+      assert.doesNotMatch(err.message, /test-key-placeholder/);
+      return true;
+    }
+  );
+
+  const truncated = async () => ({
+    ok: true,
+    status: 200,
+    async json() {
+      return { choices: [{ finish_reason: 'length', message: { content: '半截候选' } }] };
+    },
+  });
+  await assert.rejects(
+    () => complete({ prompt: 'hi', config, fetchImpl: truncated }),
+    /模型输出被截断（finish_reason=length）/
+  );
+
+  const notJson = async () => ({
+    ok: true,
+    status: 200,
+    async json() { throw new SyntaxError('Unexpected token <; 服务端回显了 prompt / test-key-placeholder'); },
+  });
+  await assert.rejects(
+    () => complete({ prompt: 'hi', config, fetchImpl: notJson }),
+    (err) => {
+      assert.match(err.message, /模型返回不是 JSON/);
+      assert.doesNotMatch(err.message, /test-key-placeholder/);
+      assert.doesNotMatch(err.message, /回显/);
+      return true;
+    }
+  );
+});
+
+test('网络错误里的 API key 会被脱敏，不拼到异常里', async () => {
+  const secretConfig = { ...config, apiKey: 'sk-secret-placeholder-9876' };
+  const failingFetch = async () => {
+    throw new Error('connect failed: Bearer sk-secret-placeholder-9876');
+  };
+  await assert.rejects(
+    () => complete({ prompt: 'hi', config: secretConfig, fetchImpl: failingFetch }),
+    (err) => {
+      assert.match(err.message, /模型请求失败/);
+      assert.match(err.message, /\[masked\]/);
+      assert.doesNotMatch(err.message, /sk-secret-placeholder-9876/);
+      return true;
+    }
+  );
 });

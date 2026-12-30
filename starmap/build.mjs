@@ -116,6 +116,8 @@ for (const b of data.books) {
     p: Number(b.proximity) || 3,
     w: topLayer ? Number(topLayer.weight) || 0 : 0,
     u: topLayer ? Number(topLayer.useCount) || Number(topCap?.useCount) || 0 : Number(topCap?.useCount) || 0,
+    // 最近一次被热层触及的时间（可选；仅用于诊断视图显示，不影响记忆数据）
+    lt: topLayer?.lastTouchedAt ? String(topLayer.lastTouchedAt) : null,
     c: st.length,
     nw: isOld ? 0 : 1,
     st,
