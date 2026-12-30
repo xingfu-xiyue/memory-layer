@@ -74,3 +74,18 @@
 ## 12. 我删掉 `starmap/` 或 `reference/model-adapter/` 后为什么测试 / 链接报错？
 
 `starmap/`、`reference/model-adapter/` 是可选部分；删掉它们时，同时删掉对应的测试文件和 CI 行、README 里的链接。注意 `examples/minimal/` 与 `reference/` 有少量复用关系（`reference/guard` 复用 `examples/minimal/guard.mjs`，测试会读 `examples/minimal/memory.json`），不要误删。具体见 [`README.md`](../README.md) 的「改成你自己的：必留 / 可删 / 应替换」。
+
+## 13. 这是一个插件吗？还要装别的插件吗？
+
+不是插件，也不需要装别的插件或第三方依赖。它是纯 Node 的模板 + 示例 + 参考实现（Node 18+）：下载后 `node --test examples/run-examples.test.mjs` 就能跑，不依赖 DSH、不挂进任何宿主，也没有插件清单 / 注册入口。
+
+但「能跑」不等于「接进你的系统就能用」。要让真实的记忆层转起来，你的宿主（或接入代码）需要自己接这几处：
+
+- **模型 API**：`reference/model-adapter` 只是配置读取 + `complete()` 占位，不带密钥、没有默认模型；
+- **工具守卫**：`examples/minimal/guard.mjs` 与 `reference/guard` 是纯函数，要挂到你的工具执行层才拦得住；
+- **会话扫描**：哪些对话行要复查、怎么过滤主窗，由你接（可复用 `reference/nodes/node-review.mjs` 的 `reviewRows`）；
+- **主窗唤醒通道与忙闲判断**：把「有 N 个待节点」送到主窗（`reference/nodes/review-runtime.mjs` 的 `notify` / 宿主 followup），并按宿主的 agent 状态回答 `isAgentBusy`；
+- **审批流程与写入身份**：谁是主窗、session id 从哪来、list/show/mark 审批界面与 `stuck` 超时标记，由宿主/主窗接（`reference/authority/`、`reference/nodes/pending-nodes.mjs` 提供机制）。
+- **触发时机**：什么时候扫、什么时候叫模型、谁来写胶囊，由你的接入代码决定。
+
+两种宿主形态的接口点见 [`07-接入指南.md`](07-接入指南.md) §3；能力矩阵里标注了哪些可直接跑、哪些是参考实现、哪些只是规范。

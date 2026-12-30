@@ -5,10 +5,14 @@
 > 公开模板，已脱敏：人物名、称呼、路径、账号用占位符；例子是示例（**虚构数据，非真实记忆**）。真实数据、密钥、3D 模型不进仓库。
 > **这是一份做法与规范，不是即插即用的记忆库。** 先看下面的能力矩阵。
 
+> **它不是一个插件。** 不挂进任何宿主，也没有插件清单或注册入口；`reference/`、`examples/`、`starmap/` 都是纯 Node 代码（Node 18+），下载后 `node --test` 就能验。
+>
+> **要接进你自己的系统，宿主需要自己补几样接口**：模型 API（`reference/model-adapter` 只是占位，不带密钥、没有默认模型）、工具守卫的挂载点（`guard.mjs` 只是纯函数）、会话扫描、主窗唤醒通道与忙闲判断（`notify` / `isAgentBusy`）、审批 UI 与写入身份（`reference/authority/`、`reference/nodes/` 是参考实现，用注入回调接），以及触发时机（何时扫、何时叫模型、谁来写）。逐项清单见 [07-接入指南.md](docs/07-接入指南.md) §1 与 [09-FAQ.md](docs/09-FAQ.md) §13，两种宿主形态的接口点见 07-接入指南 §3。
+
 ## 第一次来，先看三件事
 
 1. **它解决什么问题**：长期运行的助手跨会话记不住事，覆盖式存储又会丢历史。这里用「书—胶囊—栈顶」只把当前有效的一层交给模型，旧版本留在栈里，原文用 `ref` 指回。详见 [07-接入指南.md](docs/07-接入指南.md) §0。
-2. **怎么接入自己的 Agent**：先把 `examples/minimal/` 跑通，再按 [`examples/`](examples/README.md) 的 01–07 逐个概念跑一遍，最后按痛点加层；两种 Agent 形态的接口点写在 [07-接入指南.md](docs/07-接入指南.md) §2–§3。
+2. **怎么接入自己的 Agent**：先把 `examples/minimal/` 跑通，再按 [`examples/`](examples/README.md) 的 01–13 逐个概念跑一遍，最后按痛点加层；两种 Agent 形态的接口点写在 [07-接入指南.md](docs/07-接入指南.md) §2–§3。
 3. **哪些现成能跑、哪些只是规范**：看下面的能力矩阵（`examples/minimal/`、`starmap/`、`reference/` 能跑；模型 API 由你自己配）；字段怎么填看 [08-数据结构.md](docs/08-数据结构.md)。
 
 ## 能力矩阵（先看这个）
@@ -60,7 +64,7 @@
   - `template.html`：脱敏页面模板；`star3d-bundle.js`：three.js 资源包
   - 示例数据与示例产物都在 `starmap/` 一层；运行：`cd starmap && node build.mjs`
 - [`examples/minimal/`](examples/minimal/README.md) —— 最小可运行例子（无需宿主）：`AGENTS.md` + `guide.md` + `memory.json` + `recall.mjs` + `guard.mjs`（含正反例测试）
-- [`examples/`](examples/README.md) —— 逐概念可执行示例（01–07）：每个目录都有 `README.md`（概念 / 运行方法 / 预期输出 / 对应测试）和 `index.mjs`；`node --test examples/run-examples.test.mjs` 会跑每一个并与 README 的「预期输出」逐字比对
+- [`examples/`](examples/README.md) —— 逐概念可执行示例（01–13）：每个目录都有 `README.md`（概念 / 运行方法 / 预期输出 / 对应测试）和 `index.mjs`；`node --test examples/run-examples.test.mjs` 会跑每一个并与 README 的「预期输出」逐字比对
 - [`reference/`](reference/README.md) —— 第一批可运行参考实现：
   - `core/`：书 / 胶囊 / 栈读写、`appendCapsule` 压栈与旧顶 `superseded`、`validateMemory`、JSON 存储（先校验再 tmp → rename）
   - `recall/`：只读栈顶的关键词召回（中文二元组、英文小写匹配、同分固定排序、可选 `maxChars` 按整条装入）；`fixtures/` + `regression.test.mjs` 是召回回归集
